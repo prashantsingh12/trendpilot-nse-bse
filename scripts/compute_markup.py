@@ -11,16 +11,124 @@ Usage:
 """
 
 import argparse
+import io
 import json
+import re
 import sqlite3
 from datetime import datetime, timezone
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
+import requests
 
 DB_PATH = Path("data/market.db")
 OUT_PATH = Path("docs/data/stocks.json")
+
+NSE_INDEX_CSVS = [
+    "https://www.niftyindices.com/IndexConstituent/ind_niftytotalmarket_list.csv",
+    "https://archives.nseindia.com/content/indices/ind_nifty500list.csv",
+    "https://www.niftyindices.com/IndexConstituent/ind_niftymicrocap250_list.csv",
+]
+
+SECTOR_NORMALIZE = {
+    "financial services": "Financial Services",
+    "information technology": "Information Technology",
+    "healthcare": "Healthcare",
+    "capital goods": "Capital Goods",
+    "automobile and auto components": "Automobile & Auto",
+    "fast moving consumer goods": "FMCG",
+    "chemicals": "Chemicals",
+    "oil gas & consumable fuels": "Oil, Gas & Energy",
+    "oil, gas & consumable fuels": "Oil, Gas & Energy",
+    "metals & mining": "Metals & Mining",
+    "construction": "Construction & Infra",
+    "construction materials": "Construction & Infra",
+    "consumer durables": "Consumer Durables",
+    "consumer services": "Consumer Services",
+    "power": "Power & Utilities",
+    "utilities": "Power & Utilities",
+    "realty": "Realty",
+    "telecommunication": "Telecommunication",
+    "textiles": "Textiles",
+    "media entertainment & publication": "Media & Entertainment",
+    "media, entertainment & publication": "Media & Entertainment",
+    "services": "Services & Logistics",
+    "forest materials": "Forest & Paper",
+    "diversified": "Diversified",
+}
+
+KEYWORD_SECTOR_RULES = [
+    ("Financial Services", r"\b(BANK|FINANCE|FINANCIAL|FINSERV|FINCORP|CAPITAL|SECURIT|INVEST|INSUR|HOUSING FIN|CREDIT|MUTUAL|ASSET MGMT|AMC|BROKING|LEASING|MICROFIN|HOLDINGS?|WEALTH|STOCK|MORTGAGE|CHIT|NBFC|FACTORS?)\b"),
+    ("Healthcare", r"\b(PHARMA|HEALTH|HOSP|MEDICA|MEDIC|LABS?|LABORATOR|BIOTECH|BIOSCI|LIFE SCI|DIAGNOSTIC|DRUG|CLINIC|REMED|SURGIC|FORMULAT|THERAPEUT|DENTAL|AYURVED)\b"),
+    ("Information Technology", r"\b(TECH|TECHNOLOG|SOFT|SOFTWARE|INFOTECH|INFOSYS|SYSTEMS?|DIGITAL|CYBER|CLOUD|DATA|ANALYTICS|IT SOL|COMPUT|SEMICONDUCT|NETWORKS?|E-COMM|ONLINE|INTERNET|AI |SAAS|SOLUTIONS)\b"),
+    ("Automobile & Auto", r"\b(AUTO|AUTOMOT|MOTOR|MOTORS|TYRE|TIRE|FORG|GEARS?|AXLE|BRAKE|CLUTCH|TRANSMISSION|TRACTOR|SCOOTER|BIKE|VEHICLE|MOBILITY|EV |CAR |COMPONENTS?)\b"),
+    ("Chemicals", r"\b(CHEM|CHEMICAL|FERTILIZ|AGROCHEM|PESTICID|DYESTUFF|DYES|PIGMENT|POLYMER|PLASTIC|RESIN|PETROCHEM|ACID|ALKALI|SODA|FLUORO|NITRO|PHOSPH|CHLOR|SOLVENT|ADHESIVE|COATING|PAINT)\b"),
+    ("Metals & Mining", r"\b(STEEL|METAL|METALS|ALUMIN|COPPER|ZINC|IRON|ALLOY|FERRO|MINING|MINERAL|COAL|SMELT|FOUNDR|CASTING|TUBE|WIRE|FORGING|REFRACTOR|ORE|GOLD|SILVER|DIAMOND|JEWEL)\b"),
+    ("Power & Utilities", r"\b(POWER|ENERGY|SOLAR|WIND|HYDRO|THERMAL|ELECTRIC|GRID|RENEWABLE|UTILITY|WATER|WASTE|ENVIRO|GREEN ENERGY|BIOENERGY)\b"),
+    ("Oil, Gas & Energy", r"\b(OIL|GAS|PETROL|REFINER|LUBRIC|FUEL|PIPELINE|LNG|CNG|DRILLING|OFFSHORE)\b"),
+    ("Construction & Infra", r"\b(INFRA|CONSTR|BUILD|CEMENT|CONCRETE|ROAD|HIGHWAY|BRIDGE|RAIL|METRO|EPC|PROJECT|CONTRACT|DREDG|CIVIL|CERAMIC|TILE|SANITARY|GRANITE|MARBLE|GLASS|PLYWOOD|LAMINATE)\b"),
+    ("Realty", r"\b(REALTY|REAL ESTATE|ESTATE|PROPERT|DEVELOPER|LAND|TOWNSHIP|HOUSING|RESIDENC|BUILDTECH|URBAN|HOMES)\b"),
+    ("Capital Goods", r"\b(ENGIN|ENGINEER|MACHIN|INDUSTR|DEFENCE|DEFENSE|AERO|ELECTRON|ELECTRICAL|SWITCHGEAR|TRANSFORMER|CABLE|PUMP|VALVE|TURBINE|COMPRESSOR|BEARING|TOOL|ROBOT|AUTOMAT|INSTRUMENT|EQUIP|HEAVY|SHIPYARD|WAGON)\b"),
+    ("FMCG", r"\b(FOOD|FOODS|SUGAR|TEA|COFFEE|DAIRY|MILK|BEVERAG|BREW|DISTILL|LIQUOR|SPIRIT|FLOUR|RICE|AGRO|SEED|SPICE|EDIBLE|CONSUMER|PERSONAL CARE|COSMETIC|SOAP|DETERGENT|TOBACCO|SNACK|BAKERY|NUTRIT|FEED|POULTRY|AQUA|MARINE|SHRIMP)\b"),
+    ("Textiles", r"\b(TEXTIL|SPINNING|SPINTEX|WEAV|GARMENT|APPAREL|COTTON|YARN|SILK|WOOL|DENIM|FABRIC|KNIT|FASHION|CLOTH|LOOM|SYNTHET|FIBRE|FIBER|THREAD|JUTE|CARPET)\b"),
+    ("Consumer Durables", r"\b(APPLIANC|FURNITUR|LIGHTING|FAN|COOLER|AC |FOOTWEAR|SHOE|WATCH|LUGGAGE|KITCHEN|HOME|DECOR|MATTRESS|CYCLE|TOY|OPTICAL|EYEWEAR|ELECTRONICS)\b"),
+    ("Consumer Services", r"\b(HOTEL|RESORT|HOSPITALIT|TOUR|TRAVEL|RESTAURANT|CAFE|QSR|RETAIL|MART|SUPERMARKET|MALL|EDUCATION|SCHOOL|UNIVERSITY|EDTECH|EVENT|LEISURE|CLUB|AMUSEMENT|PARK)\b"),
+    ("Services & Logistics", r"\b(LOGIST|SHIPPING|SHIP|TRANS|TRANSPORT|CARGO|FREIGHT|COURIER|EXPRESS|PORT|AVIATION|AIRLINE|AIRPORT|WAREHOUS|SUPPLY CHAIN|STAFFING|HR |SECURITY SERV|FACILITY|CONSULT|BPO|TRADING|EXPORT|IMPORT|MERCANTILE|ENTERPRISE)\b"),
+    ("Telecommunication", r"\b(TELECOM|COMMUN|BROADBAND|FIBER|TOWER|WIRELESS|MOBILE|SATELLITE)\b"),
+    ("Media & Entertainment", r"\b(MEDIA|ENTERTAIN|FILM|STUDIO|CINEMA|MULTIPLEX|TV |TELEVISION|BROADCAST|NEWS|PRINT|PUBLISH|ADVERTIS|MUSIC|GAMING|RADIO)\b"),
+    ("Forest & Paper", r"\b(PAPER|PULP|PACKAG|CARTON|BOX|TIMBER|WOOD|FOREST|RUBBER|STATIONERY)\b"),
+]
+
+
+def fetch_nse_sector_maps() -> tuple[dict[str, str], dict[str, str]]:
+    """Fetch official NSE index constituent CSVs to map ISIN and Symbol -> Sector."""
+    isin_map: dict[str, str] = {}
+    sym_map: dict[str, str] = {}
+    headers = {
+        "User-Agent": (
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+            "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36"
+        ),
+        "Accept": "text/csv,text/plain,*/*",
+    }
+    session = requests.Session()
+    for url in NSE_INDEX_CSVS:
+        try:
+            resp = session.get(url, headers=headers, timeout=15)
+            if resp.status_code != 200 or not resp.text.strip():
+                continue
+            cdf = pd.read_csv(io.StringIO(resp.text))
+            cdf.columns = [c.strip() for c in cdf.columns]
+            if "Industry" not in cdf.columns:
+                continue
+            for _, row in cdf.iterrows():
+                raw_ind = str(row.get("Industry", "")).strip()
+                if not raw_ind or raw_ind.lower() == "nan":
+                    continue
+                norm = SECTOR_NORMALIZE.get(raw_ind.lower(), raw_ind)
+                isin_val = str(row.get("ISIN Code", "")).strip().upper()
+                sym_val = str(row.get("Symbol", "")).strip().upper()
+                if isin_val and isin_val != "NAN" and isin_val not in isin_map:
+                    isin_map[isin_val] = norm
+                if sym_val and sym_val != "NAN" and sym_val not in sym_map:
+                    sym_map[sym_val] = norm
+        except Exception as exc:
+            print(f"[WARN] Could not fetch sector CSV {url}: {exc}")
+    print(f"[OK] Loaded official NSE sector mappings: {len(isin_map)} ISINs, {len(sym_map)} symbols")
+    return isin_map, sym_map
+
+
+def infer_sector(isin: str, symbol: str, name: str, isin_map: dict[str, str], sym_map: dict[str, str]) -> str:
+    if isin in isin_map:
+        return isin_map[isin]
+    if symbol in sym_map:
+        return sym_map[symbol]
+    upper_name = f" {name.upper()} {symbol.upper()} "
+    for sector_name, pattern in KEYWORD_SECTOR_RULES:
+        if re.search(pattern, upper_name):
+            return sector_name
+    return "Diversified"
 
 
 def compute_rsi(close: pd.Series, period: int = 14) -> float:
@@ -221,6 +329,7 @@ def main() -> None:
         raise SystemExit("No EOD data found in database. Run fetch_bhavcopy.py first.")
 
     latest_date = str(df["trade_date"].max())
+    isin_sector_map, sym_sector_map = fetch_nse_sector_maps()
     records = []
 
     for isin, grp in df.groupby("isin", sort=False):
@@ -271,6 +380,7 @@ def main() -> None:
         trend_info = compute_technical_trend(grp["trade_date"], closes, rsi, dma50_pct)
         pattern, pattern_detail, pattern_score = detect_pattern(stage, breakout, rel_vol, dma50_pct, near_52w)
         ai_headline, ai_summary = build_ai_summary(stage, str(last["symbol"]), support, resistance, rel_vol, rsi)
+        sector_name = infer_sector(str(isin), str(last["symbol"]), str(last["name"]), isin_sector_map, sym_sector_map)
 
         records.append(
             {
@@ -279,7 +389,7 @@ def main() -> None:
                 "exchange": str(last["exchange"]),
                 "ticker": str(last["symbol"]),
                 "name": str(last["name"]),
-                "sector": f"{last['exchange']} Equity",
+                "sector": sector_name,
                 "stage": stage,
                 **trend_info,
                 "price": round(close_val, 2),
@@ -311,12 +421,32 @@ def main() -> None:
 
     stage_counts = out_df["stage"].value_counts().to_dict()
     trend_counts = out_df["trendSub"].value_counts().to_dict()
+
+    # Compute live sector breadth (% of stocks above 50-DMA per sector)
+    sector_breadth = []
+    for sec_name, sec_grp in out_df.groupby("sector"):
+        cnt = int(len(sec_grp))
+        if cnt < 5:
+            continue
+        above50_pct = int(round((sec_grp["dma50Pct"] > 0).mean() * 100))
+        markup_cnt = int((sec_grp["stage"] == "Markup").sum())
+        sector_breadth.append(
+            {
+                "name": str(sec_name),
+                "count": cnt,
+                "pct": above50_pct,
+                "markupCount": markup_cnt,
+            }
+        )
+    sector_breadth.sort(key=lambda x: (-x["pct"], -x["count"]))
+
     payload = {
         "asOfDate": latest_date,
         "generatedAtUtc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "totalTracked": int(len(out_df)),
         "stageCounts": stage_counts,
         "trendCounts": trend_counts,
+        "sectorBreadth": sector_breadth,
         "stocks": out_df.to_dict(orient="records"),
     }
 
@@ -325,6 +455,7 @@ def main() -> None:
     print(f"[OK] Exported {len(out_df)} NSE/BSE stocks (as of {latest_date}) -> {args.out}")
     print(f"     Stage breakdown: {stage_counts}")
     print(f"     Trend breakdown: {trend_counts}")
+    print(f"     Sectors ({len(sector_breadth)}): {[(s['name'], s['count']) for s in sector_breadth[:8]]}")
 
 
 if __name__ == "__main__":

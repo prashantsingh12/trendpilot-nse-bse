@@ -439,8 +439,8 @@
         </div>
         <div class="surface-card p-4 sm:p-5">
           <div class="text-[12px] text-[#6e6e73]">Leading sector</div>
-          <div class="mt-1 text-[22px] font-semibold tracking-tight text-[#1d1d1f]">Healthcare</div>
-          <div class="text-[12px] text-[#28754e] mt-0.5">93% above 50-DMA</div>
+          <div class="mt-1 text-[22px] font-semibold tracking-tight text-[#1d1d1f] truncate" id="heroLeadingSectorName">Healthcare</div>
+          <div class="text-[12px] text-[#28754e] mt-0.5" id="heroLeadingSectorPct">93% above 50-DMA</div>
         </div>
         <div class="surface-card p-4 sm:p-5">
           <div class="text-[12px] text-[#6e6e73]">Volume breakouts</div>
@@ -795,6 +795,9 @@
               aria-label="Filter Technical Trends by ticker or company"
               class="bg-white border border-[#dedee2] rounded-full px-4 py-2 text-[13px] text-[#1d1d1f] w-48 sm:w-56 focus:outline-none focus:border-[#1d1d1f]"
             />
+            <select id="trendSectorFilter" aria-label="Filter trends by sector" class="bg-white border border-[#dedee2] rounded-full px-3.5 py-2 text-[13px] text-[#1d1d1f] focus:outline-none focus:border-[#1d1d1f]">
+              <option value="All">All sectors</option>
+            </select>
             <select id="trendExchangeFilter" aria-label="Filter by exchange" class="bg-white border border-[#dedee2] rounded-full px-3.5 py-2 text-[13px] text-[#1d1d1f] focus:outline-none focus:border-[#1d1d1f]">
               <option value="All">NSE + BSE</option>
               <option value="NSE">NSE only</option>
@@ -2266,12 +2269,42 @@
         }).join("");
       }
 
+      let LIVE_SECTOR_BREADTH = null;
+
+      function populateSectorDropdowns() {
+        const counts = {};
+        STOCKS.forEach((s) => {
+          const sec = (s.sector || "Diversified").trim();
+          counts[sec] = (counts[sec] || 0) + 1;
+        });
+        const sortedSectors = Object.keys(counts).sort((a, b) => a.localeCompare(b));
+        ["markupSectorFilter", "trendSectorFilter", "csSector"].forEach((id) => {
+          const sel = document.getElementById(id);
+          if (!sel) return;
+          const prev = sel.value || "All";
+          const opts = [`<option value="All">All sectors (${STOCKS.length})</option>`].concat(
+            sortedSectors.map((sec) => `<option value="${sec}">${sec} (${counts[sec]})</option>`)
+          );
+          sel.innerHTML = opts.join("");
+          sel.value = sortedSectors.includes(prev) ? prev : "All";
+        });
+      }
+
       function renderSectorBreadth() {
         const el = document.getElementById("sectorBreadthList");
-        el.innerHTML = SECTOR_BREADTH.map((sec) => `
+        let list = LIVE_SECTOR_BREADTH;
+        if (!Array.isArray(list) || list.length === 0) {
+          list = SECTOR_BREADTH;
+        } else {
+          list = list.slice(0, 10).map((sec) => ({
+            ...sec,
+            color: sec.pct >= 60 ? "#28754e" : sec.pct >= 45 ? "#1d1d1f" : "#9a6700",
+          }));
+        }
+        el.innerHTML = list.map((sec) => `
           <button type="button" class="sector-breadth-btn w-full text-left group" data-sector="${sec.name}">
             <div class="flex items-center justify-between text-[14px] mb-1.5">
-              <span class="font-medium text-[#1d1d1f] group-hover:underline">${sec.name}</span>
+              <span class="font-medium text-[#1d1d1f] group-hover:underline">${sec.name}${sec.count ? ` <span class="text-[12px] text-[#6e6e73] font-normal">(${sec.count})</span>` : ""}</span>
               <span class="font-semibold font-mono text-[#1d1d1f]">${sec.pct}%</span>
             </div>
             <div class="breadth-bar-track">
@@ -2279,6 +2312,14 @@
             </div>
           </button>
         `).join("");
+
+        if (list.length > 0) {
+          const leader = list[0];
+          const nameEl = document.getElementById("heroLeadingSectorName");
+          const pctEl = document.getElementById("heroLeadingSectorPct");
+          if (nameEl) nameEl.textContent = leader.name;
+          if (pctEl) pctEl.textContent = `${leader.pct}% above 50-DMA`;
+        }
       }
 
       // 7. Portfolio Optimizer Donut SVG
@@ -2707,10 +2748,14 @@
         });
 
         const q = (document.getElementById("trendSearchInput").value || "").trim().toLowerCase();
+        const secFilter = (document.getElementById("trendSectorFilter") && document.getElementById("trendSectorFilter").value) || "All";
         const exch = document.getElementById("trendExchangeFilter").value;
         const sortBy = document.getElementById("trendSortSelect").value;
 
         let filtered = enriched.filter((s) => s._t.trend === activeTrendTab && s._t.trendSub === activeTrendSub);
+        if (secFilter !== "All") {
+          filtered = filtered.filter((s) => (s.sector || "Diversified") === secFilter);
+        }
         if (exch !== "All") {
           filtered = filtered.filter((s) => (s.exchange || "NSE").toUpperCase() === exch);
         }
@@ -2772,7 +2817,7 @@
                           <span class="text-[16px] font-semibold text-[#1d1d1f] truncate">${s.ticker}</span>
                           <span class="text-[10px] font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded bg-[#f5f5f7] text-[#6e6e73]">${exchLabel}</span>
                         </div>
-                        <div class="text-[12px] text-[#6e6e73] truncate mt-0.5" title="${s.name}">${s.name}</div>
+                        <div class="text-[12px] text-[#6e6e73] truncate mt-0.5" title="${s.name}">${s.name} · <span class="text-[#1d1d1f]/75">${s.sector || "Diversified"}</span></div>
                       </div>
                       <span class="inline-flex items-center gap-1 text-[12px] font-semibold px-2.5 py-1 rounded-full shrink-0 ${strengthBg} ${strengthColor}">
                         ${arrowSvg}
@@ -2889,6 +2934,10 @@
         trendsVisibleLimit = 18;
         renderTechnicalTrends();
       });
+      document.getElementById("trendSectorFilter").addEventListener("change", () => {
+        trendsVisibleLimit = 18;
+        renderTechnicalTrends();
+      });
       document.getElementById("trendExchangeFilter").addEventListener("change", () => {
         trendsVisibleLimit = 18;
         renderTechnicalTrends();
@@ -2917,6 +2966,7 @@
       // Initial Render
       document.getElementById("heroMarkupCount").textContent = `${STOCKS.filter((s) => s.stage === "Markup").length} setups`;
       document.getElementById("heroBreakoutCount").textContent = `${STOCKS.filter((s) => s.breakout).length} active`;
+      populateSectorDropdowns();
       updateWatchlistBadges();
       runAutopilot();
       renderAnalyzer();
@@ -2937,6 +2987,9 @@
           const payload = await resp.json();
           if (!payload || !Array.isArray(payload.stocks) || payload.stocks.length === 0) return;
           STOCKS = payload.stocks;
+          if (Array.isArray(payload.sectorBreadth) && payload.sectorBreadth.length > 0) {
+            LIVE_SECTOR_BREADTH = payload.sectorBreadth;
+          }
           selectedAnalyzerId = STOCKS[0].id;
           const firstBreakout = STOCKS.find((s) => s.breakout);
           if (firstBreakout) selectedBreakoutId = firstBreakout.id;
@@ -2944,12 +2997,14 @@
             `${STOCKS.filter((s) => s.stage === "Markup").length} setups`;
           document.getElementById("heroBreakoutCount").textContent =
             `${STOCKS.filter((s) => s.breakout).length} active`;
+          populateSectorDropdowns();
           runAutopilot();
           renderAnalyzer();
           renderMarkupGrid();
           renderTechnicalTrends();
           renderBreakouts();
           renderCustomScreens();
+          renderSectorBreadth();
           loadPatternPreset("cup");
           showToast(`Loaded ${STOCKS.length} NSE/BSE stocks (EOD ${payload.asOfDate || ""})`);
         } catch (err) {

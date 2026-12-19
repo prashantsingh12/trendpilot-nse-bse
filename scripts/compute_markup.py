@@ -357,9 +357,9 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Compute Markup stages and export docs/data/stocks.json.")
     parser.add_argument("--db", type=Path, default=DB_PATH, help="SQLite DB path")
     parser.add_argument("--out", type=Path, default=OUT_PATH, help="Output JSON path")
-    parser.add_argument("--min-days", type=int, default=20, help="Minimum trading days required per stock")
-    parser.add_argument("--min-turnover-cr", type=float, default=0.25, help="Minimum 20D avg daily turnover in ₹ Cr (0 to include all illiquid stocks)")
-    parser.add_argument("--max-stocks", type=int, default=2500, help="Max stocks to include in frontend JSON (sorted by RS)")
+    parser.add_argument("--min-days", type=int, default=5, help="Minimum trading days required per stock")
+    parser.add_argument("--min-turnover-cr", type=float, default=0.0, help="Minimum 20D avg daily turnover in ₹ Cr (0 to include all stocks)")
+    parser.add_argument("--max-stocks", type=int, default=10000, help="Max stocks to include in frontend JSON (sorted by RS)")
     args = parser.parse_args()
 
     conn = sqlite3.connect(args.db)
@@ -377,6 +377,8 @@ def main() -> None:
         raise SystemExit("No EOD data found in database. Run fetch_bhavcopy.py first.")
 
     latest_date = str(df["trade_date"].max())
+    latest_dt = pd.to_datetime(latest_date)
+    cutoff_date = (latest_dt - pd.Timedelta(days=10)).strftime("%Y-%m-%d")
     isin_sector_map, sym_sector_map = fetch_sector_maps()
     records = []
 
@@ -384,7 +386,7 @@ def main() -> None:
         if len(grp) < args.min_days:
             continue
         last = grp.iloc[-1]
-        if str(last["trade_date"]) != latest_date:
+        if str(last["trade_date"]) < cutoff_date:
             continue
 
         avg_turnover_cr = float(grp["turnover"].tail(20).mean()) / 1e7
@@ -442,6 +444,8 @@ def main() -> None:
                 **trend_info,
                 "price": round(close_val, 2),
                 "changePct": round(change_pct, 2),
+                "avgTurnoverCr": round(avg_turnover_cr, 3),
+                "lastTradeDate": str(last["trade_date"]),
                 "rawRs": raw_rs,
                 "rsi": round(rsi),
                 "relVol": round(rel_vol, 2),
@@ -470,9 +474,11 @@ def main() -> None:
     stage_counts = out_df["stage"].value_counts().to_dict()
     trend_counts = out_df["trendSub"].value_counts().to_dict()
 
-    # Compute live sector breadth (% of stocks above 50-DMA per sector)
+    # Compute live sector breadth (% of stocks above 50-DMA per sector, using liquid >= 0.25 Cr stocks for clean market breadth)
+    liquid_df = out_df[out_df["avgTurnoverCr"] >= 0.25]
+    breadth_src = liquid_df if len(liquid_df) >= 50 else out_df
     sector_breadth = []
-    for sec_name, sec_grp in out_df.groupby("sector"):
+    for sec_name, sec_grp in breadth_src.groupby("sector"):
         cnt = int(len(sec_grp))
         if cnt < 5:
             continue
@@ -492,6 +498,7 @@ def main() -> None:
         "asOfDate": latest_date,
         "generatedAtUtc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "totalTracked": int(len(out_df)),
+        "liquidCount": int(len(liquid_df)),
         "stageCounts": stage_counts,
         "trendCounts": trend_counts,
         "sectorBreadth": sector_breadth,
@@ -499,8 +506,8 @@ def main() -> None:
     }
 
     args.out.parent.mkdir(parents=True, exist_ok=True)
-    args.out.write_text(json.dumps(payload, indent=2), encoding="utf-8")
-    print(f"[OK] Exported {len(out_df)} NSE/BSE stocks (as of {latest_date}) -> {args.out}")
+    args.out.write_text(json.dumps(payload, separators=(",", ":")), encoding="utf-8")
+    print(f"[OK] Exported {len(out_df)} NSE/BSE stocks ({len(liquid_df)} liquid >=0.25Cr, as of {latest_date}) -> {args.out}")
     print(f"     Stage breakdown: {stage_counts}")
     print(f"     Trend breakdown: {trend_counts}")
     print(f"     Sectors ({len(sector_breadth)}): {[(s['name'], s['count']) for s in sector_breadth[:8]]}")

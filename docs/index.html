@@ -429,8 +429,8 @@
       <div class="mt-14 max-w-4xl mx-auto grid grid-cols-2 sm:grid-cols-4 gap-3 text-left">
         <div class="surface-card p-4 sm:p-5">
           <div class="text-[12px] text-[#6e6e73]">Universe covered</div>
-          <div class="mt-1 text-[22px] font-semibold tracking-tight text-[#1d1d1f]">NIFTY 500</div>
-          <div class="text-[12px] text-[#6e6e73] mt-0.5">NSE cash &amp; F&amp;O stocks</div>
+          <div class="mt-1 text-[22px] font-semibold tracking-tight text-[#1d1d1f]" id="heroUniverseCount">NIFTY 500</div>
+          <div class="text-[12px] text-[#6e6e73] mt-0.5" id="heroUniverseSub">NSE cash &amp; F&amp;O stocks</div>
         </div>
         <div class="surface-card p-4 sm:p-5">
           <div class="text-[12px] text-[#6e6e73]">Markup stage (sample)</div>
@@ -540,8 +540,24 @@
             </p>
           </div>
 
-          <!-- Stock Selector -->
-          <div id="analyzerStockPills" class="flex flex-wrap gap-2"></div>
+          <!-- Universal Stock Search + Quick Stock Selector -->
+          <div class="flex flex-col items-start md:items-end gap-2.5 w-full md:w-auto">
+            <div class="relative w-full sm:w-80">
+              <input
+                id="globalStockSearchInput"
+                type="text"
+                autocomplete="off"
+                placeholder="Search any NSE/BSE stock (ticker or name)..."
+                aria-label="Search any NSE or BSE stock"
+                class="w-full bg-white border border-[#dedee2] rounded-full px-4 py-2.5 text-[13px] text-[#1d1d1f] focus:outline-none focus:border-[#1d1d1f]"
+              />
+              <div
+                id="globalStockSearchDropdown"
+                class="hidden absolute left-0 right-0 mt-1.5 bg-white border border-[#dedee2] rounded-2xl shadow-xl z-30 max-h-80 overflow-y-auto divide-y divide-[#eeeeef]"
+              ></div>
+            </div>
+            <div id="analyzerStockPills" class="flex flex-wrap gap-2"></div>
+          </div>
         </div>
 
         <div class="mt-10 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -713,12 +729,11 @@
             <div class="flex flex-wrap items-center gap-2">
               <select id="markupSectorFilter" aria-label="Filter shortlist by sector" class="bg-white border border-[#dedee2] rounded-full px-4 py-2 text-[13px] text-[#1d1d1f] focus:outline-none focus:border-[#1d1d1f]">
                 <option value="All">All sectors</option>
-                <option value="Healthcare">Healthcare</option>
-                <option value="Capital Goods">Capital Goods</option>
-                <option value="Consumer Services">Consumer Services</option>
-                <option value="Financials">Financials</option>
-                <option value="Information Technology">Information Technology</option>
               </select>
+              <label class="inline-flex items-center gap-1.5 px-3 py-2 rounded-full border border-[#dedee2] bg-white text-[12px] font-medium text-[#1d1d1f] cursor-pointer select-none" title="Show only stocks with 20D average daily turnover ≥ ₹0.25 Cr (uncheck to include all NSE & BSE stocks)">
+                <input type="checkbox" class="liquid-only-toggle accent-[#1d1d1f] w-3.5 h-3.5 cursor-pointer" checked />
+                <span>Liquid (&ge; &#8377;0.25 Cr)</span>
+              </label>
               <button id="markupShowAllStagesBtn" type="button" class="chip-btn">Show all stages</button>
             </div>
           </div>
@@ -791,10 +806,14 @@
             <input
               id="trendSearchInput"
               type="text"
-              placeholder="Filter ticker or company..."
+              placeholder="Search any NSE/BSE ticker or name..."
               aria-label="Filter Technical Trends by ticker or company"
-              class="bg-white border border-[#dedee2] rounded-full px-4 py-2 text-[13px] text-[#1d1d1f] w-48 sm:w-56 focus:outline-none focus:border-[#1d1d1f]"
+              class="bg-white border border-[#dedee2] rounded-full px-4 py-2 text-[13px] text-[#1d1d1f] w-52 sm:w-60 focus:outline-none focus:border-[#1d1d1f]"
             />
+            <label class="inline-flex items-center gap-1.5 px-3 py-2 rounded-full border border-[#dedee2] bg-white text-[12px] font-medium text-[#1d1d1f] cursor-pointer select-none" title="Default filter: 20D avg daily turnover ≥ ₹0.25 Cr. Uncheck to browse all NSE & BSE stocks (search always checks all stocks).">
+              <input type="checkbox" class="liquid-only-toggle accent-[#1d1d1f] w-3.5 h-3.5 cursor-pointer" checked />
+              <span>Liquid (&ge; &#8377;0.25 Cr)</span>
+            </label>
             <select id="trendSectorFilter" aria-label="Filter trends by sector" class="bg-white border border-[#dedee2] rounded-full px-3.5 py-2 text-[13px] text-[#1d1d1f] focus:outline-none focus:border-[#1d1d1f]">
               <option value="All">All sectors</option>
             </select>
@@ -1550,6 +1569,31 @@
         }
       } catch (e) {}
 
+      let ALL_STOCKS = STOCKS.slice();
+      let liquidOnlyFilter = true;
+
+      function applyUniverseFilter() {
+        const hasTurnoverField = ALL_STOCKS.some((s) => typeof s.avgTurnoverCr === "number");
+        if (liquidOnlyFilter && hasTurnoverField) {
+          STOCKS = ALL_STOCKS.filter((s) => (s.avgTurnoverCr || 0) >= 0.25);
+        } else {
+          STOCKS = ALL_STOCKS.slice();
+        }
+        document.querySelectorAll(".liquid-only-toggle").forEach((cb) => {
+          cb.checked = liquidOnlyFilter;
+        });
+        document.getElementById("heroMarkupCount").textContent = `${STOCKS.filter((s) => s.stage === "Markup").length} setups`;
+        document.getElementById("heroBreakoutCount").textContent = `${STOCKS.filter((s) => s.breakout).length} active`;
+        populateSectorDropdowns();
+        runAutopilot();
+        renderAnalyzer();
+        renderMarkupGrid();
+        renderTechnicalTrends();
+        renderBreakouts();
+        renderCustomScreens();
+        renderSectorBreadth();
+      }
+
       let selectedAnalyzerId = "ICICIBANK";
       let selectedTimeframe = "6M";
       let showPatterns = true;
@@ -1785,7 +1829,7 @@
       }
 
       function renderAnalyzer() {
-        const stock = STOCKS.find((s) => s.id === selectedAnalyzerId) || STOCKS[0];
+        const stock = ALL_STOCKS.find((s) => s.id === selectedAnalyzerId) || STOCKS[0] || ALL_STOCKS[0];
 
         // Render quick stock pills
         const pillsEl = document.getElementById("analyzerStockPills");
@@ -2701,7 +2745,10 @@
 
       function renderTechnicalTrends() {
         const exch = document.getElementById("trendExchangeFilter").value;
-        const enrichedAll = STOCKS.map((s) => ({ ...s, _t: getNormalizedTrend(s) }));
+        const q = (document.getElementById("trendSearchInput").value || "").trim().toLowerCase();
+        // When the user searches by ticker/name, search across ALL_STOCKS so every NSE/BSE stock is findable
+        const sourcePool = q ? ALL_STOCKS : STOCKS;
+        const enrichedAll = sourcePool.map((s) => ({ ...s, _t: getNormalizedTrend(s) }));
         const enriched =
           exch === "All"
             ? enrichedAll
@@ -2770,7 +2817,6 @@
           });
         });
 
-        const q = (document.getElementById("trendSearchInput").value || "").trim().toLowerCase();
         const secFilter = (trendSecEl && trendSecEl.value) || "All";
         const sortBy = document.getElementById("trendSortSelect").value;
 
@@ -2970,6 +3016,90 @@
         renderTechnicalTrends();
       });
 
+      // Sync all Liquid-only toggles
+      document.querySelectorAll(".liquid-only-toggle").forEach((cb) => {
+        cb.addEventListener("change", (e) => {
+          liquidOnlyFilter = e.target.checked;
+          trendsVisibleLimit = 18;
+          applyUniverseFilter();
+          showToast(
+            liquidOnlyFilter
+              ? `Default filter: ${STOCKS.length} liquid stocks (≥ ₹0.25 Cr/day)`
+              : `Showing all ${STOCKS.length} NSE & BSE stocks`
+          );
+        });
+      });
+
+      // Global Universal Stock Search (searches ALL_STOCKS across entire NSE & BSE universe)
+      const globalSearchInput = document.getElementById("globalStockSearchInput");
+      const globalSearchDropdown = document.getElementById("globalStockSearchDropdown");
+
+      function renderGlobalSearchResults() {
+        const q = (globalSearchInput.value || "").trim().toLowerCase();
+        if (!q) {
+          globalSearchDropdown.classList.add("hidden");
+          globalSearchDropdown.innerHTML = "";
+          return;
+        }
+        const matches = ALL_STOCKS.filter(
+          (s) =>
+            (s.ticker || "").toLowerCase().includes(q) ||
+            (s.name || "").toLowerCase().includes(q) ||
+            (s.isin || "").toLowerCase() === q
+        )
+          .sort((a, b) => {
+            const aStarts = (a.ticker || "").toLowerCase().startsWith(q) ? 0 : 1;
+            const bStarts = (b.ticker || "").toLowerCase().startsWith(q) ? 0 : 1;
+            return aStarts - bStarts || (b.avgTurnoverCr || 0) - (a.avgTurnoverCr || 0);
+          })
+          .slice(0, 12);
+
+        if (matches.length === 0) {
+          globalSearchDropdown.innerHTML = `<div class="px-4 py-3 text-[13px] text-[#6e6e73]">No NSE/BSE stock matched "${q}".</div>`;
+        } else {
+          globalSearchDropdown.innerHTML = matches
+            .map((s) => {
+              const t = getNormalizedTrend(s);
+              const badgeCls = t.trend === "Uptrend" ? "text-[#28754e] bg-[#e9f4ee]" : "text-[#b42318] bg-[#fdecec]";
+              const turnText = typeof s.avgTurnoverCr === "number" ? ` · ₹${s.avgTurnoverCr.toFixed(2)}Cr/d` : "";
+              return `
+                <button type="button" data-global-pick="${s.id}" class="w-full text-left px-4 py-2.5 hover:bg-[#f5f5f7] flex items-center justify-between gap-3 transition-colors">
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1.5">
+                      <span class="font-semibold text-[13px] text-[#1d1d1f]">${s.ticker}</span>
+                      <span class="text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded bg-[#f5f5f7] text-[#6e6e73]">${s.exchange || "NSE"}</span>
+                      <span class="text-[11px] text-[#6e6e73] truncate">${s.sector || ""}</span>
+                    </div>
+                    <div class="text-[11px] text-[#6e6e73] truncate">${s.name}${turnText}</div>
+                  </div>
+                  <div class="text-right shrink-0">
+                    <div class="text-[13px] font-semibold text-[#1d1d1f]">&#8377;${Number(s.price).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
+                    <span class="inline-block text-[10px] font-semibold px-2 py-0.5 rounded-full ${badgeCls}">${t.trendStrength}</span>
+                  </div>
+                </button>
+              `;
+            })
+            .join("");
+          globalSearchDropdown.querySelectorAll("[data-global-pick]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const id = btn.getAttribute("data-global-pick");
+              globalSearchDropdown.classList.add("hidden");
+              globalSearchInput.value = id;
+              focusStockInAnalyzer(id);
+            });
+          });
+        }
+        globalSearchDropdown.classList.remove("hidden");
+      }
+
+      globalSearchInput.addEventListener("input", renderGlobalSearchResults);
+      globalSearchInput.addEventListener("focus", renderGlobalSearchResults);
+      document.addEventListener("click", (e) => {
+        if (!globalSearchInput.contains(e.target) && !globalSearchDropdown.contains(e.target)) {
+          globalSearchDropdown.classList.add("hidden");
+        }
+      });
+
       ["authModal", "cycleGuideModal", "watchlistDrawer"].forEach((id) => {
         document.getElementById(id).addEventListener("click", (e) => {
           if (e.target.id === id) closeAllModals();
@@ -3005,27 +3135,24 @@
           if (!resp.ok) return;
           const payload = await resp.json();
           if (!payload || !Array.isArray(payload.stocks) || payload.stocks.length === 0) return;
-          STOCKS = payload.stocks;
+          ALL_STOCKS = payload.stocks;
           if (Array.isArray(payload.sectorBreadth) && payload.sectorBreadth.length > 0) {
             LIVE_SECTOR_BREADTH = payload.sectorBreadth;
           }
-          selectedAnalyzerId = STOCKS[0].id;
+          const univCountEl = document.getElementById("heroUniverseCount");
+          const univSubEl = document.getElementById("heroUniverseSub");
+          const liqCount = payload.liquidCount || ALL_STOCKS.filter((s) => (s.avgTurnoverCr || 0) >= 0.25).length;
+          if (univCountEl) univCountEl.textContent = `${ALL_STOCKS.length.toLocaleString("en-IN")} stocks`;
+          if (univSubEl) univSubEl.textContent = `NSE & BSE · ${liqCount.toLocaleString("en-IN")} liquid`;
+
+          applyUniverseFilter();
+          selectedAnalyzerId = STOCKS[0]?.id || ALL_STOCKS[0].id;
           const firstBreakout = STOCKS.find((s) => s.breakout);
           if (firstBreakout) selectedBreakoutId = firstBreakout.id;
-          document.getElementById("heroMarkupCount").textContent =
-            `${STOCKS.filter((s) => s.stage === "Markup").length} setups`;
-          document.getElementById("heroBreakoutCount").textContent =
-            `${STOCKS.filter((s) => s.breakout).length} active`;
-          populateSectorDropdowns();
-          runAutopilot();
           renderAnalyzer();
-          renderMarkupGrid();
-          renderTechnicalTrends();
           renderBreakouts();
-          renderCustomScreens();
-          renderSectorBreadth();
           loadPatternPreset("cup");
-          showToast(`Loaded ${STOCKS.length} NSE/BSE stocks (EOD ${payload.asOfDate || ""})`);
+          showToast(`Loaded ${ALL_STOCKS.length.toLocaleString("en-IN")} NSE/BSE stocks (${liqCount.toLocaleString("en-IN")} liquid · EOD ${payload.asOfDate || ""})`);
         } catch (err) {
           // Opened offline or no stocks.json yet — keep built-in sample dataset
         }

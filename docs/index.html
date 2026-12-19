@@ -347,6 +347,37 @@
       border-color: #b8b8be;
       box-shadow: 0 6px 20px rgba(0, 0, 0, 0.04);
     }
+
+    .nav-tab {
+      position: relative;
+      padding: 0.45rem 0.85rem;
+      border-radius: 999px;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--muted);
+      transition: background-color 0.15s ease, color 0.15s ease;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .nav-tab:hover {
+      color: var(--ink);
+      background: var(--surface);
+    }
+
+    .nav-tab.active {
+      color: #ffffff;
+      background: var(--ink);
+    }
+
+    .tab-panel-hidden {
+      display: none !important;
+    }
+
+    main > section[data-tab-panel] > div.py-20 {
+      padding-top: 2.25rem;
+      padding-bottom: 3rem;
+    }
   </style>
 </head>
 <body>
@@ -354,18 +385,18 @@
   <!-- Header -->
   <header class="site-header">
     <div class="max-w-6xl mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-4">
-      <a href="#top" class="text-[20px] font-semibold tracking-tight text-[#1d1d1f] flex items-center gap-2 shrink-0">
+      <a href="#overview" data-tab-link="overview" class="text-[20px] font-semibold tracking-tight text-[#1d1d1f] flex items-center gap-2 shrink-0">
         <span class="inline-block w-2.5 h-2.5 rounded-full bg-[#28754e]"></span>
         trendpilot
       </a>
 
-      <nav class="hidden md:flex items-center gap-7 text-[14px] text-[#6e6e73]" aria-label="Primary">
-        <a href="#autopilot" class="hover:text-[#1d1d1f] transition-colors">Autopilot</a>
-        <a href="#chart-analyzer" class="hover:text-[#1d1d1f] transition-colors">Chart Analyzer</a>
-        <a href="#markup" class="hover:text-[#1d1d1f] transition-colors">Markup stocks</a>
-        <a href="#trends" class="hover:text-[#1d1d1f] transition-colors">Technical Trends</a>
-        <a href="#brokerage-news" class="hover:text-[#1d1d1f] transition-colors">Brokerage News</a>
-        <a href="#research" class="hover:text-[#1d1d1f] transition-colors">Research tools</a>
+      <nav class="hidden md:flex items-center gap-1.5" aria-label="Primary">
+        <a href="#overview" data-tab-link="overview" class="nav-tab active">Autopilot</a>
+        <a href="#trends" data-tab-link="trends" class="nav-tab">Technical Trends</a>
+        <a href="#chart-analyzer" data-tab-link="chart-analyzer" class="nav-tab">Chart Analyzer</a>
+        <a href="#markup" data-tab-link="markup" class="nav-tab">Markup Stocks</a>
+        <a href="#brokerage-news" data-tab-link="brokerage-news" class="nav-tab">Brokerage News</a>
+        <a href="#research" data-tab-link="research" class="nav-tab">Research Tools</a>
       </nav>
 
       <div class="hidden md:flex items-center gap-3 shrink-0">
@@ -393,14 +424,14 @@
 
     <!-- Mobile Dropdown Menu -->
     <div id="mobileMenu" class="hidden md:hidden border-t border-[#eeeeef] bg-white px-5 py-4 space-y-3">
-      <div class="flex flex-col gap-2.5 text-[15px] text-[#1d1d1f]">
-        <a href="#autopilot" class="mobile-nav-link py-1">Autopilot</a>
-        <a href="#chart-analyzer" class="mobile-nav-link py-1">Chart Analyzer</a>
-        <a href="#markup" class="mobile-nav-link py-1">Markup stocks</a>
-        <a href="#trends" class="mobile-nav-link py-1">Technical Trends</a>
-        <a href="#brokerage-news" class="mobile-nav-link py-1">Brokerage News</a>
-        <a href="#research" class="mobile-nav-link py-1">Research tools</a>
-        <a href="#membership" class="mobile-nav-link py-1">Pricing</a>
+      <div class="flex flex-col gap-2 text-[15px] text-[#1d1d1f]">
+        <a href="#overview" data-tab-link="overview" class="mobile-nav-link py-1.5 font-medium">Autopilot &amp; Overview</a>
+        <a href="#trends" data-tab-link="trends" class="mobile-nav-link py-1.5 font-medium">Technical Trends</a>
+        <a href="#chart-analyzer" data-tab-link="chart-analyzer" class="mobile-nav-link py-1.5 font-medium">Chart Analyzer</a>
+        <a href="#markup" data-tab-link="markup" class="mobile-nav-link py-1.5 font-medium">Markup Stocks</a>
+        <a href="#brokerage-news" data-tab-link="brokerage-news" class="mobile-nav-link py-1.5 font-medium">Brokerage News</a>
+        <a href="#research" data-tab-link="research" class="mobile-nav-link py-1.5 font-medium">Research Tools</a>
+        <a href="#membership" data-tab-link="more" class="mobile-nav-link py-1.5 text-[#6e6e73]">Pricing &amp; FAQ</a>
       </div>
       <div class="pt-3 border-t border-[#eeeeef] flex items-center gap-3">
         <button id="loginMobileBtn" type="button" class="pill-btn-secondary text-[14px] px-4 py-2 flex-1">Log in</button>
@@ -411,7 +442,7 @@
 
   <main id="top">
     <!-- Hero Section -->
-    <section class="max-w-6xl mx-auto px-5 sm:px-8 pt-16 sm:pt-24 pb-16 sm:pb-24 text-center">
+    <section data-tab-panel="overview" class="max-w-6xl mx-auto px-5 sm:px-8 pt-10 sm:pt-14 pb-10 sm:pb-12 text-center">
       <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#f5f5f7] text-[12px] font-medium text-[#6e6e73] mb-7">
         <span class="w-2 h-2 rounded-full bg-[#28754e]"></span>
         Swing trading research for Indian equities · Illustrative NIFTY 500 workspace
@@ -422,8 +453,9 @@
       </p>
       <div class="mt-9 flex flex-wrap items-center justify-center gap-4">
         <button id="heroStartBtn" type="button" class="pill-btn text-[15px] px-7 py-3.5">Start free</button>
-        <a href="#trends" class="pill-btn-secondary text-[15px] px-7 py-3.5">Technical Trends &rarr;</a>
-        <a href="#markup" class="pill-btn-secondary text-[15px] px-7 py-3.5">Explore Markup stocks &rarr;</a>
+        <a href="#trends" data-tab-link="trends" class="pill-btn-secondary text-[15px] px-7 py-3.5">Technical Trends &rarr;</a>
+        <a href="#markup" data-tab-link="markup" class="pill-btn-secondary text-[15px] px-7 py-3.5">Explore Markup stocks &rarr;</a>
+        <a href="#brokerage-news" data-tab-link="brokerage-news" class="pill-btn-secondary text-[15px] px-7 py-3.5">Brokerage News &rarr;</a>
       </div>
 
       <!-- Compact Snapshot Strip -->
@@ -452,7 +484,7 @@
     </section>
 
     <!-- Autopilot Section -->
-    <section id="autopilot" class="border-t hairline">
+    <section id="autopilot" data-tab-panel="overview" class="border-t hairline">
       <div class="max-w-6xl mx-auto px-5 sm:px-8 py-20 sm:py-28">
         <div class="max-w-3xl">
           <p class="text-[13px] font-semibold uppercase tracking-wider text-[#28754e]">Autopilot</p>
@@ -530,7 +562,7 @@
     </section>
 
     <!-- AI Chart Analyzer Section -->
-    <section id="chart-analyzer" class="border-t hairline">
+    <section id="chart-analyzer" data-tab-panel="chart-analyzer" class="border-t hairline">
       <div class="max-w-6xl mx-auto px-5 sm:px-8 py-20 sm:py-28">
         <div class="flex flex-col md:flex-row md:items-end justify-between gap-6">
           <div class="max-w-2xl">
@@ -642,7 +674,7 @@
     </section>
 
     <!-- Flagship Markup Stage Section (#markup) -->
-    <section id="markup" class="border-t hairline">
+    <section id="markup" data-tab-panel="markup" class="border-t hairline">
       <div class="max-w-6xl mx-auto px-5 sm:px-8 py-20 sm:py-28">
         <!-- Top Split Layout -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
@@ -775,7 +807,7 @@
     </section>
 
     <!-- Technical Trends Section (Uptrend / Downtrend Radar) -->
-    <section id="trends" class="border-t hairline">
+    <section id="trends" data-tab-panel="trends" class="border-t hairline">
       <div class="max-w-6xl mx-auto px-5 sm:px-8 py-20 sm:py-28">
         <div class="max-w-3xl">
           <p class="text-[13px] font-semibold uppercase tracking-wider text-[#28754e]">Technical Trends</p>
@@ -850,7 +882,7 @@
     </section>
 
     <!-- Brokerage Reports & Analyst Calls Section -->
-    <section id="brokerage-news" class="border-t hairline">
+    <section id="brokerage-news" data-tab-panel="brokerage-news" class="border-t hairline">
       <div class="max-w-6xl mx-auto px-5 sm:px-8 py-20 sm:py-28">
         <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
           <div class="max-w-2xl">
@@ -900,7 +932,7 @@
     </section>
 
     <!-- Breakouts Section -->
-    <section id="breakouts" class="border-t hairline">
+    <section id="breakouts" data-tab-panel="research" class="border-t hairline">
       <div class="max-w-6xl mx-auto px-5 sm:px-8 py-20 sm:py-28">
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
           <div class="lg:col-span-5">
@@ -936,7 +968,7 @@
     </section>
 
     <!-- Draw to Scan Section -->
-    <section id="draw" class="border-t hairline">
+    <section id="draw" data-tab-panel="research" class="border-t hairline">
       <div class="max-w-6xl mx-auto px-5 sm:px-8 py-20 sm:py-28">
         <div class="max-w-2xl">
           <p class="text-[13px] font-semibold uppercase tracking-wider text-[#28754e]">Draw to Scan</p>
@@ -980,7 +1012,7 @@
     </section>
 
     <!-- Custom Screens & Research Tools (#research) -->
-    <section id="research" class="border-t hairline">
+    <section id="research" data-tab-panel="research" class="border-t hairline">
       <div class="max-w-6xl mx-auto px-5 sm:px-8 py-20 sm:py-28">
         <!-- Custom Screens -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
@@ -1106,7 +1138,7 @@
     </section>
 
     <!-- Membership / Pricing Section -->
-    <section id="membership" class="border-t hairline">
+    <section id="membership" data-tab-panel="more" class="border-t hairline">
       <div class="max-w-5xl mx-auto px-5 sm:px-8 py-20 sm:py-28">
         <div class="text-center max-w-2xl mx-auto">
           <p class="text-[13px] font-semibold uppercase tracking-wider text-[#28754e]">Pricing</p>
@@ -1165,7 +1197,7 @@
     </section>
 
     <!-- FAQ Section -->
-    <section id="faq" class="border-t hairline">
+    <section id="faq" data-tab-panel="more" class="border-t hairline">
       <div class="max-w-3xl mx-auto px-5 sm:px-8 py-20 sm:py-24">
         <h2 class="display-h2 text-center">Questions, answered.</h2>
 
@@ -1224,7 +1256,7 @@
     </section>
 
     <!-- Closing CTA Section -->
-    <section class="bg-[#f5f5f7] border-t hairline">
+    <section data-tab-panel="more" class="bg-[#f5f5f7] border-t hairline">
       <div class="max-w-4xl mx-auto px-5 sm:px-8 py-20 sm:py-24 text-center">
         <h2 class="display-h2">Start with TrendPilot.</h2>
         <p class="mt-4 text-[18px] text-[#6e6e73] max-w-xl mx-auto">
@@ -1710,9 +1742,73 @@
 
       function focusStockInAnalyzer(id) {
         selectedAnalyzerId = id;
+        switchWorkspaceTab("chart-analyzer");
         renderAnalyzer();
-        document.getElementById("chart-analyzer").scrollIntoView({ behavior: "smooth" });
+        window.scrollTo({ top: 0, behavior: "smooth" });
       }
+
+      // Multi-Tab Workspace Controller
+      const TAB_HASH_MAP = {
+        "": "overview",
+        "#": "overview",
+        "#top": "overview",
+        "#overview": "overview",
+        "#autopilot": "overview",
+        "#trends": "trends",
+        "#chart-analyzer": "chart-analyzer",
+        "#markup": "markup",
+        "#brokerage-news": "brokerage-news",
+        "#breakouts": "research",
+        "#draw": "research",
+        "#research": "research",
+        "#membership": "more",
+        "#faq": "more",
+      };
+
+      let activeWorkspaceTab = "overview";
+
+      function switchWorkspaceTab(tabId, updateHash = true) {
+        const validTabs = new Set(["overview", "trends", "chart-analyzer", "markup", "brokerage-news", "research", "more"]);
+        const target = validTabs.has(tabId) ? tabId : "overview";
+        activeWorkspaceTab = target;
+
+        document.querySelectorAll("main > section[data-tab-panel]").forEach((sec) => {
+          sec.classList.toggle("tab-panel-hidden", sec.getAttribute("data-tab-panel") !== target);
+        });
+
+        document.querySelectorAll(".nav-tab[data-tab-link]").forEach((link) => {
+          link.classList.toggle("active", link.getAttribute("data-tab-link") === target);
+        });
+
+        if (target === "research" && typeof resizeDrawCanvas === "function") {
+          setTimeout(() => {
+            resizeDrawCanvas();
+            if (typeof redrawSketch === "function") redrawSketch();
+          }, 30);
+        }
+
+        if (updateHash) {
+          const desiredHash = target === "overview" ? "#overview" : target === "more" ? "#membership" : `#${target}`;
+          if (window.location.hash !== desiredHash) {
+            history.replaceState(null, "", desiredHash);
+          }
+        }
+      }
+
+      document.querySelectorAll("[data-tab-link]").forEach((el) => {
+        el.addEventListener("click", (e) => {
+          e.preventDefault();
+          const tab = el.getAttribute("data-tab-link");
+          switchWorkspaceTab(tab, true);
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        });
+      });
+
+      window.addEventListener("hashchange", () => {
+        const mapped = TAB_HASH_MAP[(window.location.hash || "").toLowerCase()] || "overview";
+        switchWorkspaceTab(mapped, false);
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
 
       // 1. Autopilot Natural-Language Parser & Renderer
       function parseAutopilotQuery(q) {
@@ -3187,6 +3283,10 @@
       });
 
       window.addEventListener("resize", resizeDrawCanvas);
+
+      // Initial Tab Activation from URL hash
+      const initialTab = TAB_HASH_MAP[(window.location.hash || "").toLowerCase()] || "overview";
+      switchWorkspaceTab(initialTab, false);
 
       // Initial Render
       document.getElementById("heroMarkupCount").textContent = `${STOCKS.filter((s) => s.stage === "Markup").length} setups`;

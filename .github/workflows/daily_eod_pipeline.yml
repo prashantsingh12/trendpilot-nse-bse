@@ -30,6 +30,18 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt
 
+      - name: Restore SQLite DB from GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p data
+          if gh release download eod-db --pattern "market.db.gz" --dir data --clobber 2>/dev/null; then
+            gunzip -f data/market.db.gz
+            echo "Restored data/market.db from eod-db release."
+          else
+            echo "No existing eod-db release found; starting fresh."
+          fi
+
       - name: Fetch NSE & BSE UDiFF Bhavcopy
         run: |
           DAYS="${{ github.event.inputs.backfill_days || '5' }}"
@@ -38,14 +50,25 @@ jobs:
       - name: Compute Markup stages & export stocks.json
         run: python scripts/compute_markup.py --min-turnover-cr 0.25 --max-stocks 2500
 
-      - name: Commit updated SQLite DB & GitHub Pages JSON
+      - name: Save compressed SQLite DB to GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gzip -k -f data/market.db
+          if gh release view eod-db >/dev/null 2>&1; then
+            gh release upload eod-db data/market.db.gz --clobber
+          else
+            gh release create eod-db data/market.db.gz --title "EOD Market Database" --notes "Automated rolling NSE/BSE SQLite cache for TrendPilot EOD pipeline."
+          fi
+
+      - name: Commit updated GitHub Pages JSON
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/market.db docs/data/stocks.json
+          git add docs/data/stocks.json
           if git diff --staged --quiet; then
             echo "No new EOD changes to commit."
           else
-            git commit -m "chore(eod): update NSE/BSE Bhavcopy & Markup screener data"
+            git commit -m "chore(eod): update NSE/BSE Markup screener data"
             git push
           fi

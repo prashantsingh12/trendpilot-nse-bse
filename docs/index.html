@@ -1738,15 +1738,18 @@
           .join("");
 
         document.getElementById("autopilotMatchCount").textContent =
-          `${results.length} matching ${results.length === 1 ? "stock" : "stocks"}`;
+          results.length > 40
+            ? `Showing top 40 of ${results.length.toLocaleString("en-IN")} matching stocks`
+            : `${results.length} matching ${results.length === 1 ? "stock" : "stocks"}`;
 
         const tbody = document.getElementById("autopilotTableBody");
         if (results.length === 0) {
-          tbody.innerHTML = `<tr><td colspan="7" class="py-8 px-4 text-center text-[#6e6e73]">No sample stocks match all criteria. Try widening RSI or volume thresholds.</td></tr>`;
+          tbody.innerHTML = `<tr><td colspan="7" class="py-8 px-4 text-center text-[#6e6e73]">No stocks match all criteria. Try widening RSI or volume thresholds.</td></tr>`;
           return;
         }
 
         tbody.innerHTML = results
+          .slice(0, 40)
           .map((s) => {
             const saved = watchlist.includes(s.id);
             const chgColor = s.changePct >= 0 ? "text-[#28754e]" : "text-[#b42318]";
@@ -1972,12 +1975,19 @@
         showAllBtn.classList.toggle("active", activeCycleStage === "All");
 
         const grid = document.getElementById("markupCardsGrid");
+        const subtitleEl = document.getElementById("markupShortlistSubtitle");
+        if (subtitleEl) {
+          subtitleEl.textContent =
+            filtered.length > 24
+              ? `Showing top 24 of ${filtered.length.toLocaleString("en-IN")} stocks (sorted by Relative Strength).`
+              : `${filtered.length.toLocaleString("en-IN")} matching stocks in ${activeCycleStage === "All" ? "all stages" : activeCycleStage}.`;
+        }
         if (filtered.length === 0) {
-          grid.innerHTML = `<div class="col-span-full surface-card p-8 text-center text-[#6e6e73]">No sample stocks in ${activeCycleStage} for ${sector}. Try selecting "All sectors" or another stage.</div>`;
+          grid.innerHTML = `<div class="col-span-full surface-card p-8 text-center text-[#6e6e73]">No stocks in ${activeCycleStage} for ${sector}. Try selecting "All sectors" or another stage.</div>`;
           return;
         }
 
-        grid.innerHTML = filtered.map((s) => {
+        grid.innerHTML = filtered.slice(0, 24).map((s) => {
           const saved = watchlist.includes(s.id);
           const spark = buildMiniSparkline(s.shape, s.stage === "Markup" ? "#28754e" : s.stage === "Markdown" ? "#b42318" : "#1d1d1f");
           return `
@@ -2045,7 +2055,7 @@
         }
 
         const listEl = document.getElementById("breakoutList");
-        listEl.innerHTML = list.map((s) => {
+        listEl.innerHTML = list.slice(0, 25).map((s) => {
           const active = s.id === selectedBreakoutId;
           return `
             <button type="button" class="breakout-pick-btn w-full text-left p-4 rounded-2xl border transition-all flex items-center justify-between ${active ? "bg-[#f5f5f7] border-[#1d1d1f]" : "bg-white border-[#dedee2] hover:border-[#6e6e73]"}" data-id="${s.id}">
@@ -2280,7 +2290,10 @@
           return true;
         }).sort((a, b) => b.rs - a.rs);
 
-        document.getElementById("csResultCount").textContent = `${matches.length} ${matches.length === 1 ? "stock" : "stocks"} matched`;
+        document.getElementById("csResultCount").textContent =
+          matches.length > 40
+            ? `Showing top 40 of ${matches.length.toLocaleString("en-IN")} stocks matched`
+            : `${matches.length} ${matches.length === 1 ? "stock" : "stocks"} matched`;
 
         const container = document.getElementById("customScreenResults");
         if (matches.length === 0) {
@@ -2288,7 +2301,7 @@
           return;
         }
 
-        container.innerHTML = matches.map((s) => {
+        container.innerHTML = matches.slice(0, 40).map((s) => {
           const saved = watchlist.includes(s.id);
           return `
             <div class="py-4 flex flex-wrap items-center justify-between gap-3">

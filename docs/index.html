@@ -621,7 +621,7 @@
     <section data-tab-panel="overview" class="max-w-6xl mx-auto px-5 sm:px-8 pt-10 sm:pt-14 pb-10 sm:pb-12 text-center">
       <div id="heroDataBadge" class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#f5f5f7] text-[12px] font-medium text-[#6e6e73] mb-7">
         <span class="w-2 h-2 rounded-full bg-[#28754e]"></span>
-        Swing trading research for Indian equities · Illustrative sample workspace (offline fallback)
+        Loading latest NSE &amp; BSE close…
       </div>
       <h1 class="display-h1 max-w-4xl mx-auto">Built for swing traders.</h1>
       <p class="mt-6 text-[18px] sm:text-[21px] leading-relaxed text-[#6e6e73] max-w-2xl mx-auto">
@@ -638,22 +638,22 @@
       <div class="mt-14 max-w-4xl mx-auto grid grid-cols-2 sm:grid-cols-4 gap-3 text-left">
         <div class="surface-card p-4 sm:p-5">
           <div class="text-[12px] text-[#6e6e73]">Universe covered</div>
-          <div class="mt-1 text-[22px] font-semibold tracking-tight text-[#1d1d1f]" id="heroUniverseCount">NIFTY 500</div>
-          <div class="text-[12px] text-[#6e6e73] mt-0.5" id="heroUniverseSub">NSE cash &amp; F&amp;O stocks</div>
+          <div class="mt-1 text-[22px] font-semibold tracking-tight text-[#1d1d1f]" id="heroUniverseCount">Loading…</div>
+          <div class="text-[12px] text-[#6e6e73] mt-0.5" id="heroUniverseSub">NSE &amp; BSE equities</div>
         </div>
         <div class="surface-card p-4 sm:p-5">
-          <div id="heroMarkupLabel" class="text-[12px] text-[#6e6e73]">Markup stage (sample)</div>
-          <div class="mt-1 text-[22px] font-semibold tracking-tight text-[#28754e]" id="heroMarkupCount">6 setups</div>
+          <div id="heroMarkupLabel" class="text-[12px] text-[#6e6e73]">Markup stage</div>
+          <div class="mt-1 text-[22px] font-semibold tracking-tight text-[#28754e]" id="heroMarkupCount">—</div>
           <div class="text-[12px] text-[#6e6e73] mt-0.5">Developing uptrends</div>
         </div>
         <div class="surface-card p-4 sm:p-5">
           <div class="text-[12px] text-[#6e6e73]">Leading sector</div>
-          <div class="mt-1 text-[22px] font-semibold tracking-tight text-[#1d1d1f] truncate" id="heroLeadingSectorName">Healthcare</div>
-          <div class="text-[12px] text-[#28754e] mt-0.5" id="heroLeadingSectorPct">93% above 50-DMA</div>
+          <div class="mt-1 text-[22px] font-semibold tracking-tight text-[#1d1d1f] truncate" id="heroLeadingSectorName">—</div>
+          <div class="text-[12px] text-[#28754e] mt-0.5" id="heroLeadingSectorPct">Above 50-DMA</div>
         </div>
         <div class="surface-card p-4 sm:p-5">
           <div class="text-[12px] text-[#6e6e73]">Volume breakouts</div>
-          <div class="mt-1 text-[22px] font-semibold tracking-tight text-[#1d1d1f]" id="heroBreakoutCount">4 active</div>
+          <div class="mt-1 text-[22px] font-semibold tracking-tight text-[#1d1d1f]" id="heroBreakoutCount">—</div>
           <div class="text-[12px] text-[#6e6e73] mt-0.5">&ge; 1.5&times; average volume</div>
         </div>
       </div>
@@ -3677,29 +3677,48 @@
       const initialTab = TAB_HASH_MAP[(window.location.hash || "").toLowerCase()] || "overview";
       switchWorkspaceTab(initialTab, false);
 
-      // Initial Render
-      document.getElementById("heroMarkupCount").textContent = `${STOCKS.filter((s) => s.stage === "Markup").length} setups`;
-      document.getElementById("heroBreakoutCount").textContent = `${STOCKS.filter((s) => s.breakout).length} active`;
-      populateSectorDropdowns();
+      // Static non-stock UI setup
       updateWatchlistBadges();
-      runAutopilot();
-      renderAnalyzer();
-      renderMarkupGrid();
-      renderTechnicalTrends();
-      renderBreakouts();
-      renderCustomScreens();
-      renderSectorBreadth();
       renderPortfolio("balanced");
       resizeDrawCanvas();
-      loadPatternPreset("cup");
 
-      // Auto-load live EOD Bhavcopy dataset when hosted on GitHub Pages (./data/stocks.json)
+      function renderOfflineSampleFallback() {
+        const heroBadge = document.getElementById("heroDataBadge");
+        if (heroBadge) {
+          heroBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-[#9a6700]"></span> Offline mode · Illustrative NIFTY 500 sample dataset`;
+        }
+        const univCountEl = document.getElementById("heroUniverseCount");
+        const univSubEl = document.getElementById("heroUniverseSub");
+        if (univCountEl) univCountEl.textContent = "Sample (12)";
+        if (univSubEl) univSubEl.textContent = "Illustrative NIFTY 500 subset";
+        const hmLabel = document.getElementById("heroMarkupLabel");
+        if (hmLabel) hmLabel.textContent = "Markup stage (sample)";
+        document.getElementById("heroMarkupCount").textContent = `${STOCKS.filter((s) => s.stage === "Markup").length} setups`;
+        document.getElementById("heroBreakoutCount").textContent = `${STOCKS.filter((s) => s.breakout && s.relVol >= 1.5).length} active`;
+        populateSectorDropdowns();
+        runAutopilot();
+        renderAnalyzer();
+        renderMarkupGrid();
+        renderTechnicalTrends();
+        renderBreakouts();
+        renderCustomScreens();
+        renderSectorBreadth();
+        loadPatternPreset("cup");
+      }
+
+      // Load live EOD Bhavcopy dataset FIRST so the UI paints directly with 4,886 stocks (no NIFTY 500 -> 4,886 flicker)
       (async function loadLiveEodJson() {
         try {
           const resp = await fetch("./data/stocks.json", { cache: "no-store" });
-          if (!resp.ok) return;
+          if (!resp.ok) {
+            renderOfflineSampleFallback();
+            return;
+          }
           const payload = await resp.json();
-          if (!payload || !Array.isArray(payload.stocks) || payload.stocks.length === 0) return;
+          if (!payload || !Array.isArray(payload.stocks) || payload.stocks.length === 0) {
+            renderOfflineSampleFallback();
+            return;
+          }
           ALL_STOCKS = payload.stocks;
           if (Array.isArray(payload.sectorBreadth) && payload.sectorBreadth.length > 0) {
             LIVE_SECTOR_BREADTH = payload.sectorBreadth;
@@ -3740,7 +3759,8 @@
           loadPatternPreset("cup");
           showToast(`Loaded ${ALL_STOCKS.length.toLocaleString("en-IN")} NSE/BSE stocks (${liqCount.toLocaleString("en-IN")} liquid · EOD ${payload.asOfDate || ""})`);
         } catch (err) {
-          // Opened offline or no stocks.json yet — keep built-in sample dataset
+          // Opened offline or no stocks.json yet — render built-in sample dataset
+          renderOfflineSampleFallback();
         }
         // Auto-load live brokerage reports JSON (./data/brokerage_news.json)
       let BROKERAGE_REPORTS = [];

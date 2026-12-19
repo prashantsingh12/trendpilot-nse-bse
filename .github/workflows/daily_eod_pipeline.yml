@@ -48,7 +48,7 @@ jobs:
           python scripts/fetch_bhavcopy.py --days "$DAYS"
 
       - name: Compute Markup stages & export stocks.json
-        run: python scripts/compute_markup.py --min-turnover-cr 0.25 --max-stocks 2500
+        run: python scripts/compute_markup.py --min-turnover-cr 0 --max-stocks 10000 --min-days 5
 
       - name: Save compressed SQLite DB to GitHub Release
         env:

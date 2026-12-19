@@ -2700,7 +2700,30 @@
       }
 
       function renderTechnicalTrends() {
-        const enriched = STOCKS.map((s) => ({ ...s, _t: getNormalizedTrend(s) }));
+        const exch = document.getElementById("trendExchangeFilter").value;
+        const enrichedAll = STOCKS.map((s) => ({ ...s, _t: getNormalizedTrend(s) }));
+        const enriched =
+          exch === "All"
+            ? enrichedAll
+            : enrichedAll.filter((s) => (s.exchange || "NSE").toUpperCase() === exch);
+
+        // Keep #trendSectorFilter counts synced to the currently selected exchange
+        const trendSecEl = document.getElementById("trendSectorFilter");
+        if (trendSecEl) {
+          const prevSec = trendSecEl.value || "All";
+          const secCounts = {};
+          enriched.forEach((s) => {
+            const sec = (s.sector || "Diversified").trim();
+            secCounts[sec] = (secCounts[sec] || 0) + 1;
+          });
+          const sortedSecs = Object.keys(secCounts).sort((a, b) => a.localeCompare(b));
+          trendSecEl.innerHTML = [
+            `<option value="All">All sectors (${enriched.length})</option>`,
+            ...sortedSecs.map((sec) => `<option value="${sec}">${sec} (${secCounts[sec]})</option>`),
+          ].join("");
+          trendSecEl.value = sortedSecs.includes(prevSec) ? prevSec : "All";
+        }
+
         const upAll = enriched.filter((s) => s._t.trend === "Uptrend");
         const downAll = enriched.filter((s) => s._t.trend === "Downtrend");
 
@@ -2748,16 +2771,12 @@
         });
 
         const q = (document.getElementById("trendSearchInput").value || "").trim().toLowerCase();
-        const secFilter = (document.getElementById("trendSectorFilter") && document.getElementById("trendSectorFilter").value) || "All";
-        const exch = document.getElementById("trendExchangeFilter").value;
+        const secFilter = (trendSecEl && trendSecEl.value) || "All";
         const sortBy = document.getElementById("trendSortSelect").value;
 
         let filtered = enriched.filter((s) => s._t.trend === activeTrendTab && s._t.trendSub === activeTrendSub);
         if (secFilter !== "All") {
           filtered = filtered.filter((s) => (s.sector || "Diversified") === secFilter);
-        }
-        if (exch !== "All") {
-          filtered = filtered.filter((s) => (s.exchange || "NSE").toUpperCase() === exch);
         }
         if (q) {
           filtered = filtered.filter(

@@ -31,58 +31,76 @@ NSE_INDEX_CSVS = [
     "https://www.niftyindices.com/IndexConstituent/ind_niftymicrocap250_list.csv",
 ]
 
+BSE_SCRIP_MASTER_URL = (
+    "https://api.bseindia.com/BseIndiaAPI/api/ListofScripData/w"
+    "?Group=&Scripcode=&industry=&segment=Equity&status=Active"
+)
+
 SECTOR_NORMALIZE = {
-    "financial services": "Financial Services",
-    "information technology": "Information Technology",
-    "healthcare": "Healthcare",
-    "capital goods": "Capital Goods",
-    "automobile and auto components": "Automobile & Auto",
-    "fast moving consumer goods": "FMCG",
-    "chemicals": "Chemicals",
-    "oil gas & consumable fuels": "Oil, Gas & Energy",
-    "oil, gas & consumable fuels": "Oil, Gas & Energy",
-    "metals & mining": "Metals & Mining",
-    "construction": "Construction & Infra",
-    "construction materials": "Construction & Infra",
-    "consumer durables": "Consumer Durables",
-    "consumer services": "Consumer Services",
-    "power": "Power & Utilities",
-    "utilities": "Power & Utilities",
-    "realty": "Realty",
-    "telecommunication": "Telecommunication",
-    "textiles": "Textiles",
+    "financial services": "Financial Services & NBFC",
+    "information technology": "IT - Software & Services",
+    "healthcare": "Pharmaceuticals & Healthcare",
+    "capital goods": "Capital Goods & Engineering",
+    "automobile and auto components": "Auto & Auto Components",
+    "fast moving consumer goods": "FMCG & Food Processing",
+    "chemicals": "Chemicals & Petrochemicals",
+    "oil gas & consumable fuels": "Oil, Gas & Petroleum",
+    "oil, gas & consumable fuels": "Oil, Gas & Petroleum",
+    "metals & mining": "Metals, Steel & Mining",
+    "construction": "Civil Construction & Infra",
+    "construction materials": "Cement & Building Materials",
+    "consumer durables": "Consumer Durables & Appliances",
+    "consumer services": "Hotels, Retail & Consumer Services",
+    "power": "Power & Renewable Energy",
+    "utilities": "Power & Renewable Energy",
+    "realty": "Real Estate & Realty",
+    "telecommunication": "Telecom & Networking",
+    "textiles": "Textiles & Apparel",
     "media entertainment & publication": "Media & Entertainment",
     "media, entertainment & publication": "Media & Entertainment",
-    "services": "Services & Logistics",
-    "forest materials": "Forest & Paper",
+    "services": "Logistics, Shipping & Services",
+    "forest materials": "Paper, Packaging & Forest",
     "diversified": "Diversified",
 }
 
+# Granular Screener-style industry rules (prefix/root matching, no trailing \b on stems)
 KEYWORD_SECTOR_RULES = [
-    ("Financial Services", r"\b(BANK|FINANCE|FINANCIAL|FINSERV|FINCORP|CAPITAL|SECURIT|INVEST|INSUR|HOUSING FIN|CREDIT|MUTUAL|ASSET MGMT|AMC|BROKING|LEASING|MICROFIN|HOLDINGS?|WEALTH|STOCK|MORTGAGE|CHIT|NBFC|FACTORS?)\b"),
-    ("Healthcare", r"\b(PHARMA|HEALTH|HOSP|MEDICA|MEDIC|LABS?|LABORATOR|BIOTECH|BIOSCI|LIFE SCI|DIAGNOSTIC|DRUG|CLINIC|REMED|SURGIC|FORMULAT|THERAPEUT|DENTAL|AYURVED)\b"),
-    ("Information Technology", r"\b(TECH|TECHNOLOG|SOFT|SOFTWARE|INFOTECH|INFOSYS|SYSTEMS?|DIGITAL|CYBER|CLOUD|DATA|ANALYTICS|IT SOL|COMPUT|SEMICONDUCT|NETWORKS?|E-COMM|ONLINE|INTERNET|AI |SAAS|SOLUTIONS)\b"),
-    ("Automobile & Auto", r"\b(AUTO|AUTOMOT|MOTOR|MOTORS|TYRE|TIRE|FORG|GEARS?|AXLE|BRAKE|CLUTCH|TRANSMISSION|TRACTOR|SCOOTER|BIKE|VEHICLE|MOBILITY|EV |CAR |COMPONENTS?)\b"),
-    ("Chemicals", r"\b(CHEM|CHEMICAL|FERTILIZ|AGROCHEM|PESTICID|DYESTUFF|DYES|PIGMENT|POLYMER|PLASTIC|RESIN|PETROCHEM|ACID|ALKALI|SODA|FLUORO|NITRO|PHOSPH|CHLOR|SOLVENT|ADHESIVE|COATING|PAINT)\b"),
-    ("Metals & Mining", r"\b(STEEL|METAL|METALS|ALUMIN|COPPER|ZINC|IRON|ALLOY|FERRO|MINING|MINERAL|COAL|SMELT|FOUNDR|CASTING|TUBE|WIRE|FORGING|REFRACTOR|ORE|GOLD|SILVER|DIAMOND|JEWEL)\b"),
-    ("Power & Utilities", r"\b(POWER|ENERGY|SOLAR|WIND|HYDRO|THERMAL|ELECTRIC|GRID|RENEWABLE|UTILITY|WATER|WASTE|ENVIRO|GREEN ENERGY|BIOENERGY)\b"),
-    ("Oil, Gas & Energy", r"\b(OIL|GAS|PETROL|REFINER|LUBRIC|FUEL|PIPELINE|LNG|CNG|DRILLING|OFFSHORE)\b"),
-    ("Construction & Infra", r"\b(INFRA|CONSTR|BUILD|CEMENT|CONCRETE|ROAD|HIGHWAY|BRIDGE|RAIL|METRO|EPC|PROJECT|CONTRACT|DREDG|CIVIL|CERAMIC|TILE|SANITARY|GRANITE|MARBLE|GLASS|PLYWOOD|LAMINATE)\b"),
-    ("Realty", r"\b(REALTY|REAL ESTATE|ESTATE|PROPERT|DEVELOPER|LAND|TOWNSHIP|HOUSING|RESIDENC|BUILDTECH|URBAN|HOMES)\b"),
-    ("Capital Goods", r"\b(ENGIN|ENGINEER|MACHIN|INDUSTR|DEFENCE|DEFENSE|AERO|ELECTRON|ELECTRICAL|SWITCHGEAR|TRANSFORMER|CABLE|PUMP|VALVE|TURBINE|COMPRESSOR|BEARING|TOOL|ROBOT|AUTOMAT|INSTRUMENT|EQUIP|HEAVY|SHIPYARD|WAGON)\b"),
-    ("FMCG", r"\b(FOOD|FOODS|SUGAR|TEA|COFFEE|DAIRY|MILK|BEVERAG|BREW|DISTILL|LIQUOR|SPIRIT|FLOUR|RICE|AGRO|SEED|SPICE|EDIBLE|CONSUMER|PERSONAL CARE|COSMETIC|SOAP|DETERGENT|TOBACCO|SNACK|BAKERY|NUTRIT|FEED|POULTRY|AQUA|MARINE|SHRIMP)\b"),
-    ("Textiles", r"\b(TEXTIL|SPINNING|SPINTEX|WEAV|GARMENT|APPAREL|COTTON|YARN|SILK|WOOL|DENIM|FABRIC|KNIT|FASHION|CLOTH|LOOM|SYNTHET|FIBRE|FIBER|THREAD|JUTE|CARPET)\b"),
-    ("Consumer Durables", r"\b(APPLIANC|FURNITUR|LIGHTING|FAN|COOLER|AC |FOOTWEAR|SHOE|WATCH|LUGGAGE|KITCHEN|HOME|DECOR|MATTRESS|CYCLE|TOY|OPTICAL|EYEWEAR|ELECTRONICS)\b"),
-    ("Consumer Services", r"\b(HOTEL|RESORT|HOSPITALIT|TOUR|TRAVEL|RESTAURANT|CAFE|QSR|RETAIL|MART|SUPERMARKET|MALL|EDUCATION|SCHOOL|UNIVERSITY|EDTECH|EVENT|LEISURE|CLUB|AMUSEMENT|PARK)\b"),
-    ("Services & Logistics", r"\b(LOGIST|SHIPPING|SHIP|TRANS|TRANSPORT|CARGO|FREIGHT|COURIER|EXPRESS|PORT|AVIATION|AIRLINE|AIRPORT|WAREHOUS|SUPPLY CHAIN|STAFFING|HR |SECURITY SERV|FACILITY|CONSULT|BPO|TRADING|EXPORT|IMPORT|MERCANTILE|ENTERPRISE)\b"),
-    ("Telecommunication", r"\b(TELECOM|COMMUN|BROADBAND|FIBER|TOWER|WIRELESS|MOBILE|SATELLITE)\b"),
-    ("Media & Entertainment", r"\b(MEDIA|ENTERTAIN|FILM|STUDIO|CINEMA|MULTIPLEX|TV |TELEVISION|BROADCAST|NEWS|PRINT|PUBLISH|ADVERTIS|MUSIC|GAMING|RADIO)\b"),
-    ("Forest & Paper", r"\b(PAPER|PULP|PACKAG|CARTON|BOX|TIMBER|WOOD|FOREST|RUBBER|STATIONERY)\b"),
+    ("Banks", r"\b(BANK|BANKS|BANKING)\b"),
+    ("Insurance & Asset Mgmt", r"\b(INSUR|ASSET MGMT|MUTUAL FUND|WEALTH|AMC|BROKING|SECURIT)"),
+    ("Financial Services & NBFC", r"\b(FINANC|FINSERV|FINCORP|FINCAP|CAPITAL|INVEST|HOUSING FIN|CREDIT|LEASING|MICROFIN|HOLDINGS?|MORTGAGE|CHIT|NBFC|FACTORS?|EXCHANGE|DEPOSITORY)"),
+    ("Pharmaceuticals & Healthcare", r"\b(PHARMA|BIOTECH|BIOSCI|DRUG|FORMULAT|THERAPEUT|REMED|AYURVED|HEALTH|HOSPIT|MEDIC|MEDTECH|DIAGNOST|CLINIC|SURGIC|DENTAL|LABS|LABORATOR|LIFE SCI)"),
+    ("IT - Software & Services", r"\b(INFOTECH|INFOSYS|SOFT|SOFTWARE|TECHNO|DIGITAL|CYBER|CLOUD|ANALYTICS|DATA |DATAMAT|COMPUT|SYSTEMS|SAAS|BPO|KPO|E-COMM|INTERNET|ONLINE|IT SOL|TECH\b)"),
+    ("Aerospace & Defense", r"\b(DEFENC|DEFENS|AERO|AVION|MISSILE|RADAR|SHIPYARD|ORDNANCE|EXPLOSIV|EXPLOTECH)"),
+    ("Auto & Auto Components", r"\b(AUTOMOT|AUTO |MOTORS?|TYRE|TIRE|AXLE|BRAKE|CLUTCH|TRANSMISS|TRACTOR|SCOOTER|VEHICLE|MOBILITY|AUTO COMP|WHEEL)"),
+    ("Castings, Forgings & Bearings", r"\b(FORG|CASTING|FOUNDR|BEARING|GEARS?|ABRASIV|FASTENER|VALVE|PUMP)"),
+    ("Cables & Electricals", r"\b(CABLE|WIRE|SWITCHGEAR|TRANSFORMER|ELECTRIC|CONDUCTOR|INSULATOR|BATTERY|INVERTER)"),
+    ("Cement & Building Materials", r"\b(CEMENT|CONCRETE|CERAMIC|TILE|SANITARY|GRANITE|MARBLE|GLASS|PLYWOOD|LAMINATE|REFRACTOR|ASBESTOS|GYPSUM)"),
+    ("Civil Construction & Infra", r"\b(INFRA|CONSTR|BUILDCON|BUILDTECH|HIGHWAY|ROAD|BRIDGE|RAIL|METRO|EPC|PROJECT|CONTRACT|DREDG|CIVIL|TUNNEL)"),
+    ("Real Estate & Realty", r"\b(REALTY|REAL ESTATE|ESTATE|PROPERT|DEVELOPER|TOWNSHIP|HOUSING|RESIDENC|HOMES|LANDMARK)"),
+    ("Chemicals & Petrochemicals", r"\b(CHEM|PETROCHEM|DYESTUFF|DYES|PIGMENT|FLUORO|NITRO|PHOSPH|CHLOR|ALKALI|SODA|ACID|SOLVENT|ADHESIVE|COATING|PAINT|CARBON BLACK|CATALYST)"),
+    ("Fertilizers & Agrochemicals", r"\b(FERTILIZ|AGROCHEM|PESTICID|INSECTICID|HERBICID|CROP|SEED|AGRI)"),
+    ("Plastics & Polymers", r"\b(PLASTIC|POLYMER|POLYFLEX|POLYFILM|RESIN|PVC|HDPE|PIPE|PIPES|SYNTHET)"),
+    ("Metals, Steel & Mining", r"\b(STEEL|METAL|ALUMIN|COPPER|ZINC|IRON|ALLOY|FERRO|MINING|MINERAL|COAL|SMELT|TUBE|ORE|SPONGE)"),
+    ("Diamonds & Jewellery", r"\b(JEWEL|DIAMOND|GOLD|GEMS|ORNA|BULLION|WATCH)"),
+    ("Power & Renewable Energy", r"\b(POWER|ENERGY|SOLAR|WIND|HYDRO|THERMAL|GRID|RENEWABLE|UTILITY|WATER|WASTE|ENVIRO|GREEN|BIOENERGY|RECYCL)"),
+    ("Oil, Gas & Petroleum", r"\b(OIL|GAS|PETROL|REFINER|LUBRIC|FUEL|PIPELINE|LNG|CNG|DRILLING|OFFSHORE)"),
+    ("Capital Goods & Engineering", r"\b(ENGIN|MACHIN|INDUSTR|ELECTRON|TURBINE|COMPRESSOR|TOOL|ROBOT|AUTOMAT|INSTRUMENT|EQUIP|HEAVY|WAGON|CRANE|ELEVATOR|ENGINE)"),
+    ("Breweries & Distilleries", r"\b(BREW|DISTILL|LIQUOR|SPIRIT|WINE|BEVERAG|ALCOHOL)"),
+    ("Sugar & Food Processing", r"\b(SUGAR|FOOD|DAIRY|MILK|FLOUR|RICE|TEA|COFFEE|SPICE|EDIBLE|SNACK|BAKERY|NUTRIT|FEED|POULTRY|AQUA|MARINE|SHRIMP|AGRO)"),
+    ("FMCG & Food Processing", r"\b(CONSUMER|PERSONAL CARE|COSMETIC|SOAP|DETERGENT|TOBACCO|CIGARETTE|HYGIENE|FMCG|CONDOM|WELLNESS)"),
+    ("Textiles & Apparel", r"\b(TEXTIL|SPINN|SPINTEX|WEAV|GARMENT|APPAREL|COTTON|YARN|SILK|WOOL|DENIM|FABRIC|KNIT|FASHION|CLOTH|LOOM|FIBRE|FIBER|THREAD|JUTE|CARPET|HOSIERY)"),
+    ("Consumer Durables & Appliances", r"\b(APPLIANC|FURNITUR|LIGHTING|FAN|COOLER|FOOTWEAR|SHOE|LUGGAGE|KITCHEN|DECOR|MATTRESS|CYCLE|TOY|OPTICAL|EYEWEAR|LEATHER)"),
+    ("Hotels, Retail & Consumer Services", r"\b(HOTEL|RESORT|HOSPITALIT|TOUR|TRAVEL|RESTAURANT|CAFE|QSR|RETAIL|MART|SUPERMARKET|MALL|EDUCAT|SCHOOL|EDTECH|EVENT|LEISURE|AMUSEMENT|PARK)"),
+    ("Logistics, Shipping & Services", r"\b(LOGIST|SHIPPING|SHIP|TRANS|CARGO|FREIGHT|COURIER|EXPRESS|PORT|AVIATION|AIRLINE|AIRPORT|WAREHOUS|SUPPLY CHAIN|STAFFING|CONSULT|TRADING|EXPORT|IMPORT|MERCANTILE|COMMODIT)"),
+    ("Telecom & Networking", r"\b(TELECOM|COMMUN|BROADBAND|TOWER|WIRELESS|MOBILE|SATELLITE|NETWORK)"),
+    ("Media & Entertainment", r"\b(MEDIA|ENTERTAIN|FILM|STUDIO|CINEMA|MULTIPLEX|TELEVISION|BROADCAST|NEWS|PRINT|PUBLISH|ADVERTIS|MUSIC|GAMING|RADIO)"),
+    ("Paper, Packaging & Forest", r"\b(PAPER|PULP|PACKAG|CARTON|BOX|TIMBER|WOOD|FOREST|RUBBER|STATIONERY|CORRUGAT|PRINTING)"),
 ]
 
 
-def fetch_nse_sector_maps() -> tuple[dict[str, str], dict[str, str]]:
-    """Fetch official NSE index constituent CSVs to map ISIN and Symbol -> Sector."""
+def fetch_sector_maps() -> tuple[dict[str, str], dict[str, str]]:
+    """Fetch official BSE Active Scrip Master (basic industry for ~4,500 stocks) and
+    NSE Index Constituent CSVs (750+ stocks) to map ISIN and Symbol -> Granular Sector."""
     isin_map: dict[str, str] = {}
     sym_map: dict[str, str] = {}
     headers = {
@@ -90,9 +108,38 @@ def fetch_nse_sector_maps() -> tuple[dict[str, str], dict[str, str]]:
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
             "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36"
         ),
-        "Accept": "text/csv,text/plain,*/*",
+        "Accept": "application/json,text/csv,text/plain,*/*",
     }
     session = requests.Session()
+
+    # 1. Official BSE Active Equity Scrip Master (has granular Industry like Screener.in!)
+    try:
+        resp = session.get(
+            BSE_SCRIP_MASTER_URL,
+            headers={**headers, "Referer": "https://www.bseindia.com/corporates/List_Scrips.html"},
+            timeout=20,
+        )
+        if resp.status_code == 200:
+            data = resp.json()
+            if isinstance(data, list):
+                bse_count = 0
+                for item in data:
+                    raw_ind = str(item.get("INDUSTRY", "") or "").strip()
+                    if not raw_ind or raw_ind in ("-", "NA", "N/A", "Others"):
+                        continue
+                    isin_val = str(item.get("ISIN_NUMBER", "") or "").strip().upper()
+                    sym_val = str(item.get("scrip_id", "") or "").strip().upper()
+                    if isin_val and isin_val not in isin_map:
+                        isin_map[isin_val] = raw_ind
+                        bse_count += 1
+                    if sym_val and sym_val not in sym_map:
+                        sym_map[sym_val] = raw_ind
+                print(f"[OK] Loaded official BSE Scrip Master granular industries: {bse_count} ISINs")
+    except Exception as exc:
+        print(f"[WARN] Could not fetch BSE Scrip Master API: {exc}")
+
+    # 2. Official NSE Index Constituent CSVs (fallback/supplement for NSE-only equities)
+    nse_count = 0
     for url in NSE_INDEX_CSVS:
         try:
             resp = session.get(url, headers=headers, timeout=15)
@@ -111,11 +158,12 @@ def fetch_nse_sector_maps() -> tuple[dict[str, str], dict[str, str]]:
                 sym_val = str(row.get("Symbol", "")).strip().upper()
                 if isin_val and isin_val != "NAN" and isin_val not in isin_map:
                     isin_map[isin_val] = norm
+                    nse_count += 1
                 if sym_val and sym_val != "NAN" and sym_val not in sym_map:
                     sym_map[sym_val] = norm
         except Exception as exc:
-            print(f"[WARN] Could not fetch sector CSV {url}: {exc}")
-    print(f"[OK] Loaded official NSE sector mappings: {len(isin_map)} ISINs, {len(sym_map)} symbols")
+            print(f"[WARN] Could not fetch NSE sector CSV {url}: {exc}")
+    print(f"[OK] Total official sector mappings: {len(isin_map)} ISINs (BSE + {nse_count} NSE supplement), {len(sym_map)} symbols")
     return isin_map, sym_map
 
 
@@ -329,7 +377,7 @@ def main() -> None:
         raise SystemExit("No EOD data found in database. Run fetch_bhavcopy.py first.")
 
     latest_date = str(df["trade_date"].max())
-    isin_sector_map, sym_sector_map = fetch_nse_sector_maps()
+    isin_sector_map, sym_sector_map = fetch_sector_maps()
     records = []
 
     for isin, grp in df.groupby("isin", sort=False):

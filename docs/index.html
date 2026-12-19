@@ -390,13 +390,14 @@
         trendpilot
       </a>
 
-      <nav class="hidden md:flex items-center gap-1.5" aria-label="Primary">
+      <nav class="hidden md:flex items-center gap-1" aria-label="Primary">
         <a href="#overview" data-tab-link="overview" class="nav-tab active">Autopilot</a>
-        <a href="#trends" data-tab-link="trends" class="nav-tab">Technical Trends</a>
-        <a href="#chart-analyzer" data-tab-link="chart-analyzer" class="nav-tab">Chart Analyzer</a>
-        <a href="#markup" data-tab-link="markup" class="nav-tab">Markup Stocks</a>
-        <a href="#brokerage-news" data-tab-link="brokerage-news" class="nav-tab">Brokerage News</a>
-        <a href="#research" data-tab-link="research" class="nav-tab">Research Tools</a>
+        <a href="#trends" data-tab-link="trends" class="nav-tab">Trends</a>
+        <a href="#chart-analyzer" data-tab-link="chart-analyzer" class="nav-tab">Charts</a>
+        <a href="#markup" data-tab-link="markup" class="nav-tab">Markup</a>
+        <a href="#brokerage-news" data-tab-link="brokerage-news" class="nav-tab">News</a>
+        <a href="#portfolio" data-tab-link="portfolio" class="nav-tab">Portfolio</a>
+        <a href="#research" data-tab-link="research" class="nav-tab">Tools</a>
       </nav>
 
       <div class="hidden md:flex items-center gap-3 shrink-0">
@@ -430,6 +431,7 @@
         <a href="#chart-analyzer" data-tab-link="chart-analyzer" class="mobile-nav-link py-1.5 font-medium">Chart Analyzer</a>
         <a href="#markup" data-tab-link="markup" class="mobile-nav-link py-1.5 font-medium">Markup Stocks</a>
         <a href="#brokerage-news" data-tab-link="brokerage-news" class="mobile-nav-link py-1.5 font-medium">Brokerage News</a>
+        <a href="#portfolio" data-tab-link="portfolio" class="mobile-nav-link py-1.5 font-medium">Portfolio Tracker</a>
         <a href="#research" data-tab-link="research" class="mobile-nav-link py-1.5 font-medium">Research Tools</a>
         <a href="#membership" data-tab-link="more" class="mobile-nav-link py-1.5 text-[#6e6e73]">Pricing &amp; FAQ</a>
       </div>
@@ -927,6 +929,140 @@
           <button id="newsLoadMoreBtn" type="button" class="pill-btn-secondary text-[14px] px-6 py-2.5 hidden">
             Show more reports
           </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Portfolio Tracker Section -->
+    <section id="portfolio" data-tab-panel="portfolio" class="border-t hairline">
+      <div class="max-w-6xl mx-auto px-5 sm:px-8 py-20 sm:py-28">
+        <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+          <div class="max-w-2xl">
+            <p class="text-[13px] font-semibold uppercase tracking-wider text-[#28754e]">Portfolio Tracker</p>
+            <h2 class="display-h2 mt-2">Track your holdings &amp; trend health.</h2>
+            <p class="mt-4 text-[17px] text-[#6e6e73] leading-relaxed">
+              Add your NSE &amp; BSE holdings to track live EOD P&amp;L, sector exposure, and whether each position is in a healthy Uptrend or slipping into Downtrend. Saved privately in your browser.
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <button id="ptLoadSampleBtn" type="button" class="pill-btn-secondary text-[13px] px-4 py-2">Load sample</button>
+            <label class="pill-btn-secondary text-[13px] px-4 py-2 cursor-pointer">
+              Import CSV
+              <input id="ptImportCsvInput" type="file" accept=".csv,text/csv" class="hidden" />
+            </label>
+            <button id="ptExportCsvBtn" type="button" class="pill-btn-secondary text-[13px] px-4 py-2">Export CSV</button>
+            <button id="ptClearBtn" type="button" class="text-[13px] text-[#b42318] hover:underline px-2 py-2">Clear</button>
+          </div>
+        </div>
+
+        <!-- 4 Live Portfolio KPI Cards -->
+        <div class="mt-8 grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+          <div class="surface-card p-5">
+            <div class="text-[12px] text-[#6e6e73]">Invested Value</div>
+            <div id="ptInvestedVal" class="mt-1 text-[22px] sm:text-[26px] font-semibold font-mono tracking-tight text-[#1d1d1f]">&#8377;0</div>
+            <div id="ptHoldingsCount" class="text-[12px] text-[#6e6e73] mt-0.5">0 holdings</div>
+          </div>
+          <div class="surface-card p-5">
+            <div class="text-[12px] text-[#6e6e73]">Current Value</div>
+            <div id="ptCurrentVal" class="mt-1 text-[22px] sm:text-[26px] font-semibold font-mono tracking-tight text-[#1d1d1f]">&#8377;0</div>
+            <div id="ptAsOfDate" class="text-[12px] text-[#6e6e73] mt-0.5">Latest EOD close</div>
+          </div>
+          <div class="surface-card p-5">
+            <div class="text-[12px] text-[#6e6e73]">Total P&amp;L</div>
+            <div id="ptTotalPnl" class="mt-1 text-[22px] sm:text-[26px] font-semibold font-mono tracking-tight text-[#1d1d1f]">&#8377;0</div>
+            <div id="ptTotalPnlPct" class="text-[12px] font-medium text-[#6e6e73] mt-0.5">0.00%</div>
+          </div>
+          <div class="surface-card p-5">
+            <div class="text-[12px] text-[#6e6e73]">Day's P&amp;L</div>
+            <div id="ptDayPnl" class="mt-1 text-[22px] sm:text-[26px] font-semibold font-mono tracking-tight text-[#1d1d1f]">&#8377;0</div>
+            <div id="ptDayPnlPct" class="text-[12px] font-medium text-[#6e6e73] mt-0.5">0.00%</div>
+          </div>
+        </div>
+
+        <!-- Add / Edit Holding Form -->
+        <form id="ptAddForm" class="mt-6 surface-card p-5 sm:p-6">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <h3 id="ptFormTitle" class="text-[15px] font-semibold text-[#1d1d1f]">Add NSE / BSE Holding</h3>
+            <span class="text-[12px] text-[#6e6e73]">CSV import format: <code class="bg-white px-1.5 py-0.5 rounded border border-[#dedee2]">ticker,qty,avg_price</code></span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-start">
+            <div class="sm:col-span-5 relative">
+              <label for="ptTickerInput" class="block text-[11px] uppercase tracking-wider text-[#6e6e73] mb-1">Stock (any of 4,886 NSE/BSE)</label>
+              <input
+                id="ptTickerInput"
+                type="text"
+                autocomplete="off"
+                required
+                placeholder="Type ticker or company (e.g. RELIANCE, TCS)..."
+                class="w-full bg-white border border-[#dedee2] rounded-xl px-3.5 py-2.5 text-[14px] text-[#1d1d1f] focus:outline-none focus:border-[#1d1d1f]"
+              />
+              <div
+                id="ptTickerDropdown"
+                class="hidden absolute left-0 right-0 mt-1 bg-white border border-[#dedee2] rounded-xl shadow-xl z-30 max-h-64 overflow-y-auto divide-y divide-[#eeeeef]"
+              ></div>
+            </div>
+            <div class="sm:col-span-2">
+              <label for="ptQtyInput" class="block text-[11px] uppercase tracking-wider text-[#6e6e73] mb-1">Quantity</label>
+              <input
+                id="ptQtyInput"
+                type="number"
+                step="any"
+                min="0.0001"
+                required
+                placeholder="10"
+                class="w-full bg-white border border-[#dedee2] rounded-xl px-3.5 py-2.5 text-[14px] text-[#1d1d1f] focus:outline-none focus:border-[#1d1d1f]"
+              />
+            </div>
+            <div class="sm:col-span-3">
+              <label for="ptAvgPriceInput" class="block text-[11px] uppercase tracking-wider text-[#6e6e73] mb-1">Avg Buy Price (&#8377;)</label>
+              <input
+                id="ptAvgPriceInput"
+                type="number"
+                step="any"
+                min="0.01"
+                required
+                placeholder="1250.00"
+                class="w-full bg-white border border-[#dedee2] rounded-xl px-3.5 py-2.5 text-[14px] text-[#1d1d1f] focus:outline-none focus:border-[#1d1d1f]"
+              />
+            </div>
+            <div class="sm:col-span-2 sm:pt-[22px] flex gap-2">
+              <button id="ptSubmitBtn" type="submit" class="pill-btn text-[14px] px-4 py-2.5 w-full">Add</button>
+              <button id="ptCancelEditBtn" type="button" class="pill-btn-secondary text-[13px] px-3 py-2.5 hidden">Cancel</button>
+            </div>
+          </div>
+        </form>
+
+        <!-- Holdings Table -->
+        <div class="mt-6 overflow-x-auto bg-white rounded-2xl border border-[#dedee2]">
+          <table class="w-full text-left border-collapse min-w-[820px]">
+            <thead>
+              <tr class="border-b border-[#eeeeef] text-[11px] uppercase tracking-wider text-[#6e6e73]">
+                <th class="py-3.5 px-4 font-semibold">Stock</th>
+                <th class="py-3.5 px-3 font-semibold text-right">Qty</th>
+                <th class="py-3.5 px-3 font-semibold text-right">Avg Buy</th>
+                <th class="py-3.5 px-3 font-semibold text-right">LTP (EOD)</th>
+                <th class="py-3.5 px-3 font-semibold text-right">Current Value</th>
+                <th class="py-3.5 px-3 font-semibold text-right">P&amp;L</th>
+                <th class="py-3.5 px-3 font-semibold">Stage &amp; Trend</th>
+                <th class="py-3.5 px-4 font-semibold text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="ptHoldingsBody" class="divide-y divide-[#eeeeef] text-[13.5px]"></tbody>
+          </table>
+        </div>
+
+        <!-- Sector Exposure + Trend Health Breakdown -->
+        <div class="mt-8 grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="surface-card p-6">
+            <h3 class="text-[16px] font-semibold text-[#1d1d1f]">Sector Allocation</h3>
+            <p class="text-[13px] text-[#6e6e73] mt-0.5">Portfolio weight by granular industry</p>
+            <div id="ptSectorBreakdown" class="mt-5 space-y-3.5"></div>
+          </div>
+          <div class="surface-card p-6">
+            <h3 class="text-[16px] font-semibold text-[#1d1d1f]">Trend &amp; Market-Cycle Health</h3>
+            <p class="text-[13px] text-[#6e6e73] mt-0.5">Share of current portfolio value in Uptrend vs Downtrend &amp; Stages</p>
+            <div id="ptHealthBreakdown" class="mt-5 space-y-4"></div>
+          </div>
         </div>
       </div>
     </section>
@@ -1758,6 +1894,7 @@
         "#chart-analyzer": "chart-analyzer",
         "#markup": "markup",
         "#brokerage-news": "brokerage-news",
+        "#portfolio": "portfolio",
         "#breakouts": "research",
         "#draw": "research",
         "#research": "research",
@@ -1768,7 +1905,7 @@
       let activeWorkspaceTab = "overview";
 
       function switchWorkspaceTab(tabId, updateHash = true) {
-        const validTabs = new Set(["overview", "trends", "chart-analyzer", "markup", "brokerage-news", "research", "more"]);
+        const validTabs = new Set(["overview", "trends", "chart-analyzer", "markup", "brokerage-news", "portfolio", "research", "more"]);
         const target = validTabs.has(tabId) ? tabId : "overview";
         activeWorkspaceTab = target;
 
@@ -3323,6 +3460,7 @@
 
           applyUniverseFilter();
           if (typeof renderBrokerageNews === "function") renderBrokerageNews();
+          if (typeof renderPortfolioTracker === "function") renderPortfolioTracker();
           selectedAnalyzerId = STOCKS[0]?.id || ALL_STOCKS[0].id;
           const firstBreakout = STOCKS.find((s) => s.breakout);
           if (firstBreakout) selectedBreakoutId = firstBreakout.id;
@@ -3652,6 +3790,403 @@
           renderBrokerageNews();
         }
       })();
+
+      // Portfolio Tracker (localStorage-persisted, live EOD P&L + Sector & Trend Health)
+      const PT_STORAGE_KEY = "trendpilot_portfolio_v1";
+      let ptHoldings = [];
+      let ptEditingIndex = -1;
+
+      try {
+        const rawPt = localStorage.getItem(PT_STORAGE_KEY);
+        if (rawPt) {
+          const parsedPt = JSON.parse(rawPt);
+          if (Array.isArray(parsedPt)) ptHoldings = parsedPt;
+        }
+      } catch (e) {}
+
+      function savePortfolioHoldings() {
+        try {
+          localStorage.setItem(PT_STORAGE_KEY, JSON.stringify(ptHoldings));
+        } catch (e) {}
+      }
+
+      function formatInr(val, decimals = 0) {
+        return "₹" + Number(val || 0).toLocaleString("en-IN", { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+      }
+
+      function renderPortfolioTracker() {
+        const tbody = document.getElementById("ptHoldingsBody");
+        const secWrap = document.getElementById("ptSectorBreakdown");
+        const healthWrap = document.getElementById("ptHealthBreakdown");
+        if (!tbody) return;
+
+        let totalInvested = 0;
+        let totalCurrent = 0;
+        let totalDayPnl = 0;
+        const sectorMap = {};
+        const trendMap = { Uptrend: 0, Downtrend: 0 };
+        const stageMap = { Markup: 0, Accumulation: 0, Distribution: 0, Markdown: 0 };
+
+        const enrichedRows = ptHoldings.map((h, idx) => {
+          const ticker = String(h.ticker || "").toUpperCase();
+          const stock = ALL_STOCKS.find((s) => s.ticker === ticker || s.id === ticker);
+          const qty = Number(h.qty) || 0;
+          const avgBuy = Number(h.avgBuy) || 0;
+          const ltp = stock ? Number(stock.price) : avgBuy;
+          const changePct = stock ? Number(stock.changePct || 0) : 0;
+          const invested = qty * avgBuy;
+          const current = qty * ltp;
+          const pnl = current - invested;
+          const pnlPct = invested > 0 ? (pnl / invested) * 100 : 0;
+          const prevClose = changePct !== -100 ? ltp / (1 + changePct / 100) : ltp;
+          const dayPnl = (ltp - prevClose) * qty;
+          const t = stock ? getNormalizedTrend(stock) : { trend: "Uptrend", trendStrength: "N/A" };
+          const stage = stock ? stock.stage : "—";
+          const sector = stock ? stock.sector || "Diversified" : "Unlisted / Custom";
+
+          totalInvested += invested;
+          totalCurrent += current;
+          totalDayPnl += dayPnl;
+
+          sectorMap[sector] = (sectorMap[sector] || 0) + current;
+          if (t.trend === "Uptrend") trendMap.Uptrend += current;
+          else if (t.trend === "Downtrend") trendMap.Downtrend += current;
+          if (stageMap[stage] !== undefined) stageMap[stage] += current;
+
+          return { idx, ticker, stock, qty, avgBuy, ltp, changePct, invested, current, pnl, pnlPct, dayPnl, t, stage, sector };
+        });
+
+        const totalPnl = totalCurrent - totalInvested;
+        const totalPnlPct = totalInvested > 0 ? (totalPnl / totalInvested) * 100 : 0;
+        const prevTotal = totalCurrent - totalDayPnl;
+        const dayPnlPct = prevTotal > 0 ? (totalDayPnl / prevTotal) * 100 : 0;
+
+        document.getElementById("ptInvestedVal").textContent = formatInr(totalInvested, 0);
+        document.getElementById("ptHoldingsCount").textContent = `${ptHoldings.length} ${ptHoldings.length === 1 ? "holding" : "holdings"}`;
+        document.getElementById("ptCurrentVal").textContent = formatInr(totalCurrent, 0);
+
+        const pnlEl = document.getElementById("ptTotalPnl");
+        const pnlPctEl = document.getElementById("ptTotalPnlPct");
+        pnlEl.textContent = `${totalPnl >= 0 ? "+" : "-"}${formatInr(Math.abs(totalPnl), 0)}`;
+        pnlEl.className = `mt-1 text-[22px] sm:text-[26px] font-semibold font-mono tracking-tight ${totalPnl >= 0 ? "text-[#28754e]" : "text-[#b42318]"}`;
+        pnlPctEl.textContent = `${totalPnlPct >= 0 ? "+" : ""}${totalPnlPct.toFixed(2)}% overall`;
+        pnlPctEl.className = `text-[12px] font-medium mt-0.5 ${totalPnl >= 0 ? "text-[#28754e]" : "text-[#b42318]"}`;
+
+        const dayEl = document.getElementById("ptDayPnl");
+        const dayPctEl = document.getElementById("ptDayPnlPct");
+        dayEl.textContent = `${totalDayPnl >= 0 ? "+" : "-"}${formatInr(Math.abs(totalDayPnl), 0)}`;
+        dayEl.className = `mt-1 text-[22px] sm:text-[26px] font-semibold font-mono tracking-tight ${totalDayPnl >= 0 ? "text-[#28754e]" : "text-[#b42318]"}`;
+        dayPctEl.textContent = `${dayPnlPct >= 0 ? "+" : ""}${dayPnlPct.toFixed(2)}% today`;
+        dayPctEl.className = `text-[12px] font-medium mt-0.5 ${totalDayPnl >= 0 ? "text-[#28754e]" : "text-[#b42318]"}`;
+
+        if (enrichedRows.length === 0) {
+          tbody.innerHTML = `
+            <tr>
+              <td colspan="8" class="py-12 px-4 text-center text-[14px] text-[#6e6e73]">
+                Your portfolio is empty. Add any NSE or BSE stock above, import a CSV, or click <strong>Load sample</strong> to preview.
+              </td>
+            </tr>
+          `;
+          secWrap.innerHTML = `<div class="text-[13px] text-[#6e6e73]">Add holdings to view sector allocation.</div>`;
+          healthWrap.innerHTML = `<div class="text-[13px] text-[#6e6e73]">Add holdings to check Uptrend vs Downtrend exposure.</div>`;
+          return;
+        }
+
+        enrichedRows.sort((a, b) => b.current - a.current);
+
+        tbody.innerHTML = enrichedRows
+          .map((r) => {
+            const weight = totalCurrent > 0 ? (r.current / totalCurrent) * 100 : 0;
+            const pnlCls = r.pnl >= 0 ? "text-[#28754e]" : "text-[#b42318]";
+            const chgCls = r.changePct >= 0 ? "text-[#28754e]" : "text-[#b42318]";
+            const trendCls = r.t.trend === "Uptrend" ? "bg-[#e9f4ee] text-[#28754e]" : "bg-[#fdecec] text-[#b42318]";
+            return `
+              <tr class="hover:bg-[#f5f5f7]/60 transition-colors">
+                <td class="py-3.5 px-4">
+                  <div class="flex items-center gap-1.5">
+                    <span class="font-semibold text-[#1d1d1f]">${r.ticker}</span>
+                    ${r.stock ? `<span class="text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded bg-[#f5f5f7] text-[#6e6e73]">${r.stock.exchange || "NSE"}</span>` : ""}
+                  </div>
+                  <div class="text-[11px] text-[#6e6e73] truncate max-w-[200px]">${r.sector}</div>
+                </td>
+                <td class="py-3.5 px-3 text-right font-mono text-[#1d1d1f]">${r.qty.toLocaleString("en-IN")}</td>
+                <td class="py-3.5 px-3 text-right font-mono text-[#6e6e73]">${formatInr(r.avgBuy, 2)}</td>
+                <td class="py-3.5 px-3 text-right font-mono">
+                  <div class="font-medium text-[#1d1d1f]">${formatInr(r.ltp, 2)}</div>
+                  <div class="text-[11px] ${chgCls}">${r.changePct >= 0 ? "+" : ""}${r.changePct.toFixed(2)}%</div>
+                </td>
+                <td class="py-3.5 px-3 text-right font-mono">
+                  <div class="font-semibold text-[#1d1d1f]">${formatInr(r.current, 0)}</div>
+                  <div class="text-[11px] text-[#6e6e73]">${weight.toFixed(1)}% wt</div>
+                </td>
+                <td class="py-3.5 px-3 text-right font-mono">
+                  <div class="font-semibold ${pnlCls}">${r.pnl >= 0 ? "+" : "-"}${formatInr(Math.abs(r.pnl), 0)}</div>
+                  <div class="text-[11px] ${pnlCls}">${r.pnlPct >= 0 ? "+" : ""}${r.pnlPct.toFixed(2)}%</div>
+                </td>
+                <td class="py-3.5 px-3">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    ${r.stock ? stagePillHtml(r.stage) : `<span class="text-[11px] text-[#6e6e73]">—</span>`}
+                    ${r.stock ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full ${trendCls}">${r.t.trendStrength}</span>` : ""}
+                  </div>
+                </td>
+                <td class="py-3.5 px-4 text-right whitespace-nowrap">
+                  ${r.stock ? `<button type="button" data-pt-chart="${r.stock.id}" class="text-[12px] font-semibold text-[#1d1d1f] hover:underline mr-2.5">Chart &rarr;</button>` : ""}
+                  <button type="button" data-pt-edit="${r.idx}" class="text-[12px] text-[#6e6e73] hover:text-[#1d1d1f] mr-2.5">Edit</button>
+                  <button type="button" data-pt-del="${r.idx}" class="text-[12px] text-[#b42318] hover:underline">Remove</button>
+                </td>
+              </tr>
+            `;
+          })
+          .join("");
+
+        tbody.querySelectorAll("[data-pt-chart]").forEach((btn) => {
+          btn.addEventListener("click", () => focusStockInAnalyzer(btn.getAttribute("data-pt-chart")));
+        });
+        tbody.querySelectorAll("[data-pt-edit]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const idx = Number(btn.getAttribute("data-pt-edit"));
+            const item = ptHoldings[idx];
+            if (!item) return;
+            ptEditingIndex = idx;
+            document.getElementById("ptTickerInput").value = item.ticker;
+            document.getElementById("ptQtyInput").value = item.qty;
+            document.getElementById("ptAvgPriceInput").value = item.avgBuy;
+            document.getElementById("ptFormTitle").textContent = `Edit Holding: ${item.ticker}`;
+            document.getElementById("ptSubmitBtn").textContent = "Update";
+            document.getElementById("ptCancelEditBtn").classList.remove("hidden");
+            document.getElementById("ptAddForm").scrollIntoView({ behavior: "smooth", block: "center" });
+          });
+        });
+        tbody.querySelectorAll("[data-pt-del]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const idx = Number(btn.getAttribute("data-pt-del"));
+            const removed = ptHoldings.splice(idx, 1)[0];
+            savePortfolioHoldings();
+            renderPortfolioTracker();
+            if (removed) showToast(`Removed ${removed.ticker} from portfolio`);
+          });
+        });
+
+        // Sector Allocation Bars
+        const secEntries = Object.entries(sectorMap).sort((a, b) => b[1] - a[1]);
+        secWrap.innerHTML = secEntries
+          .map(([secName, val]) => {
+            const pct = totalCurrent > 0 ? (val / totalCurrent) * 100 : 0;
+            return `
+              <div>
+                <div class="flex items-center justify-between text-[13px] mb-1">
+                  <span class="font-medium text-[#1d1d1f]">${secName}</span>
+                  <span class="font-mono text-[#6e6e73]">${formatInr(val, 0)} · <strong class="text-[#1d1d1f]">${pct.toFixed(1)}%</strong></span>
+                </div>
+                <div class="breadth-bar-track">
+                  <div class="breadth-bar-fill" style="width:${pct.toFixed(1)}%; background:#1d1d1f"></div>
+                </div>
+              </div>
+            `;
+          })
+          .join("");
+
+        // Trend & Stage Health Bars
+        const upPct = totalCurrent > 0 ? (trendMap.Uptrend / totalCurrent) * 100 : 0;
+        const downPct = totalCurrent > 0 ? (trendMap.Downtrend / totalCurrent) * 100 : 0;
+        const stageColors = { Markup: "#28754e", Accumulation: "#1d1d1f", Distribution: "#9a6700", Markdown: "#b42318" };
+        healthWrap.innerHTML = `
+          <div class="space-y-2.5 pb-4 border-b border-[#dedee2]">
+            <div>
+              <div class="flex justify-between text-[13px] mb-1">
+                <span class="font-semibold text-[#28754e]">In Uptrend</span>
+                <span class="font-mono font-semibold text-[#28754e]">${upPct.toFixed(1)}% (${formatInr(trendMap.Uptrend, 0)})</span>
+              </div>
+              <div class="breadth-bar-track"><div class="breadth-bar-fill" style="width:${upPct.toFixed(1)}%; background:#28754e"></div></div>
+            </div>
+            <div>
+              <div class="flex justify-between text-[13px] mb-1">
+                <span class="font-semibold text-[#b42318]">In Downtrend</span>
+                <span class="font-mono font-semibold text-[#b42318]">${downPct.toFixed(1)}% (${formatInr(trendMap.Downtrend, 0)})</span>
+              </div>
+              <div class="breadth-bar-track"><div class="breadth-bar-fill" style="width:${downPct.toFixed(1)}%; background:#b42318"></div></div>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-3 text-[12px]">
+            ${Object.entries(stageMap)
+              .map(([st, val]) => {
+                const sp = totalCurrent > 0 ? (val / totalCurrent) * 100 : 0;
+                return `
+                  <div class="bg-white rounded-xl p-3 border border-[#dedee2]">
+                    <div class="text-[#6e6e73]">${st}</div>
+                    <div class="mt-0.5 text-[16px] font-semibold font-mono" style="color:${stageColors[st]}">${sp.toFixed(1)}%</div>
+                  </div>
+                `;
+              })
+              .join("")}
+          </div>
+        `;
+      }
+
+      // Portfolio Ticker Autocomplete
+      const ptTickerInput = document.getElementById("ptTickerInput");
+      const ptTickerDropdown = document.getElementById("ptTickerDropdown");
+
+      function renderPtAutocomplete() {
+        const q = (ptTickerInput.value || "").trim().toLowerCase();
+        if (!q) {
+          ptTickerDropdown.classList.add("hidden");
+          return;
+        }
+        const matches = ALL_STOCKS.filter(
+          (s) => (s.ticker || "").toLowerCase().includes(q) || (s.name || "").toLowerCase().includes(q)
+        )
+          .sort((a, b) => {
+            const aS = (a.ticker || "").toLowerCase().startsWith(q) ? 0 : 1;
+            const bS = (b.ticker || "").toLowerCase().startsWith(q) ? 0 : 1;
+            return aS - bS || (b.avgTurnoverCr || 0) - (a.avgTurnoverCr || 0);
+          })
+          .slice(0, 8);
+
+        if (matches.length === 0) {
+          ptTickerDropdown.classList.add("hidden");
+          return;
+        }
+        ptTickerDropdown.innerHTML = matches
+          .map(
+            (s) => `
+          <button type="button" data-pt-pick="${s.ticker}" data-pt-px="${s.price}" class="w-full text-left px-3.5 py-2 hover:bg-[#f5f5f7] flex items-center justify-between gap-2 text-[13px]">
+            <div class="min-w-0">
+              <span class="font-semibold text-[#1d1d1f]">${s.ticker}</span>
+              <span class="text-[10px] uppercase px-1.5 py-0.5 rounded bg-[#f5f5f7] text-[#6e6e73] ml-1">${s.exchange || "NSE"}</span>
+              <div class="text-[11px] text-[#6e6e73] truncate">${s.name}</div>
+            </div>
+            <span class="font-mono font-semibold text-[#1d1d1f] shrink-0">&#8377;${Number(s.price).toLocaleString("en-IN", { minimumFractionDigits: 2 })}</span>
+          </button>
+        `
+          )
+          .join("");
+        ptTickerDropdown.querySelectorAll("[data-pt-pick]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            ptTickerInput.value = btn.getAttribute("data-pt-pick");
+            const avgInp = document.getElementById("ptAvgPriceInput");
+            if (!avgInp.value) avgInp.value = btn.getAttribute("data-pt-px");
+            ptTickerDropdown.classList.add("hidden");
+            document.getElementById("ptQtyInput").focus();
+          });
+        });
+        ptTickerDropdown.classList.remove("hidden");
+      }
+
+      ptTickerInput.addEventListener("input", renderPtAutocomplete);
+      ptTickerInput.addEventListener("focus", renderPtAutocomplete);
+      document.addEventListener("click", (e) => {
+        if (!ptTickerInput.contains(e.target) && !ptTickerDropdown.contains(e.target)) {
+          ptTickerDropdown.classList.add("hidden");
+        }
+      });
+
+      function resetPtForm() {
+        ptEditingIndex = -1;
+        document.getElementById("ptAddForm").reset();
+        document.getElementById("ptFormTitle").textContent = "Add NSE / BSE Holding";
+        document.getElementById("ptSubmitBtn").textContent = "Add";
+        document.getElementById("ptCancelEditBtn").classList.add("hidden");
+      }
+
+      document.getElementById("ptCancelEditBtn").addEventListener("click", resetPtForm);
+
+      document.getElementById("ptAddForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const ticker = (ptTickerInput.value || "").trim().toUpperCase();
+        const qty = parseFloat(document.getElementById("ptQtyInput").value);
+        const avgBuy = parseFloat(document.getElementById("ptAvgPriceInput").value);
+        if (!ticker || !(qty > 0) || !(avgBuy > 0)) return;
+
+        if (ptEditingIndex >= 0) {
+          ptHoldings[ptEditingIndex] = { ticker, qty, avgBuy };
+          showToast(`Updated ${ticker} holding`);
+        } else {
+          const existingIdx = ptHoldings.findIndex((h) => h.ticker === ticker);
+          if (existingIdx >= 0) {
+            const ex = ptHoldings[existingIdx];
+            const totalQty = ex.qty + qty;
+            const weightedAvg = (ex.qty * ex.avgBuy + qty * avgBuy) / totalQty;
+            ptHoldings[existingIdx] = { ticker, qty: Number(totalQty.toFixed(4)), avgBuy: Number(weightedAvg.toFixed(2)) };
+            showToast(`Averaged ${ticker} (${totalQty} qty @ ₹${weightedAvg.toFixed(2)})`);
+          } else {
+            ptHoldings.push({ ticker, qty, avgBuy });
+            showToast(`Added ${ticker} to portfolio`);
+          }
+        }
+        savePortfolioHoldings();
+        resetPtForm();
+        renderPortfolioTracker();
+      });
+
+      document.getElementById("ptLoadSampleBtn").addEventListener("click", () => {
+        ptHoldings = [
+          { ticker: "RELIANCE", qty: 25, avgBuy: 1210 },
+          { ticker: "TCS", qty: 12, avgBuy: 2420 },
+          { ticker: "BAJFINANCE", qty: 15, avgBuy: 890 },
+          { ticker: "SUNPHARMA", qty: 20, avgBuy: 1620 },
+          { ticker: "ICICIBANK", qty: 30, avgBuy: 1240 },
+        ];
+        savePortfolioHoldings();
+        renderPortfolioTracker();
+        showToast("Loaded 5-stock sample portfolio");
+      });
+
+      document.getElementById("ptExportCsvBtn").addEventListener("click", () => {
+        if (ptHoldings.length === 0) {
+          showToast("No holdings to export");
+          return;
+        }
+        const lines = ["ticker,qty,avg_price", ...ptHoldings.map((h) => `${h.ticker},${h.qty},${h.avgBuy}`)];
+        const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "trendpilot-portfolio.csv";
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast("Exported trendpilot-portfolio.csv");
+      });
+
+      document.getElementById("ptImportCsvInput").addEventListener("change", (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const text = String(reader.result || "");
+          const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+          let imported = 0;
+          lines.forEach((line, i) => {
+            const cols = line.split(",").map((c) => c.replace(/^"|"$/g, "").trim());
+            if (cols.length < 3) return;
+            if (i === 0 && /ticker|symbol|instrument/i.test(cols[0])) return;
+            const ticker = cols[0].toUpperCase().replace(/-EQ$/, "");
+            const qty = parseFloat(cols[1]);
+            const avgBuy = parseFloat(cols[2]);
+            if (!ticker || !(qty > 0) || !(avgBuy > 0)) return;
+            const exIdx = ptHoldings.findIndex((h) => h.ticker === ticker);
+            if (exIdx >= 0) ptHoldings[exIdx] = { ticker, qty, avgBuy };
+            else ptHoldings.push({ ticker, qty, avgBuy });
+            imported++;
+          });
+          savePortfolioHoldings();
+          renderPortfolioTracker();
+          showToast(`Imported ${imported} holding${imported === 1 ? "" : "s"} from CSV`);
+          e.target.value = "";
+        };
+        reader.readAsText(file);
+      });
+
+      document.getElementById("ptClearBtn").addEventListener("click", () => {
+        if (ptHoldings.length === 0) return;
+        ptHoldings = [];
+        savePortfolioHoldings();
+        resetPtForm();
+        renderPortfolioTracker();
+        showToast("Portfolio cleared");
+      });
+
+      renderPortfolioTracker();
 
     })();
   </script>

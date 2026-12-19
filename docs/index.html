@@ -378,6 +378,172 @@
       padding-top: 2.25rem;
       padding-bottom: 3rem;
     }
+
+    /* Dark Mode Theme */
+    html.dark {
+      color-scheme: dark;
+      --bg: #0c0d10;
+      --ink: #f5f5f7;
+      --muted: #a1a1aa;
+      --surface: #16181f;
+      --line: #2a2d37;
+      --header-line: #22252e;
+      --green: #34d399;
+      --green-soft: rgba(52, 211, 153, 0.14);
+      --amber: #fbbf24;
+      --amber-soft: rgba(251, 191, 36, 0.14);
+      --red: #f87171;
+      --red-soft: rgba(248, 113, 113, 0.14);
+    }
+
+    html.dark .site-header {
+      background: rgba(12, 13, 16, 0.9);
+    }
+
+    html.dark .bg-white {
+      background-color: #13151b !important;
+    }
+
+    html.dark .bg-\[\#f5f5f7\],
+    html.dark .hover\:bg-\[\#f5f5f7\]:hover,
+    html.dark .hover\:bg-\[\#f5f5f7\]\/70:hover,
+    html.dark .hover\:bg-\[\#f5f5f7\]\/60:hover {
+      background-color: #1c1f28 !important;
+    }
+
+    html.dark .text-\[\#1d1d1f\],
+    html.dark .hover\:text-\[\#1d1d1f\]:hover {
+      color: #f5f5f7 !important;
+    }
+
+    html.dark .text-\[\#6e6e73\] {
+      color: #a1a1aa !important;
+    }
+
+    html.dark .border-\[\#dedee2\],
+    html.dark .border-\[\#eeeeef\],
+    html.dark .divide-\[\#eeeeef\] > :not([hidden]) ~ :not([hidden]) {
+      border-color: #2a2d37 !important;
+    }
+
+    html.dark .bg-\[\#e9f4ee\] {
+      background-color: rgba(52, 211, 153, 0.14) !important;
+    }
+
+    html.dark .text-\[\#28754e\],
+    html.dark .hover\:text-\[\#28754e\]:hover {
+      color: #34d399 !important;
+    }
+
+    html.dark .bg-\[\#fdecec\] {
+      background-color: rgba(248, 113, 113, 0.14) !important;
+    }
+
+    html.dark .text-\[\#b42318\] {
+      color: #f87171 !important;
+    }
+
+    html.dark .bg-\[\#fef6e4\] {
+      background-color: rgba(251, 191, 36, 0.14) !important;
+    }
+
+    html.dark .text-\[\#9a6700\] {
+      color: #fbbf24 !important;
+    }
+
+    html.dark .border-\[\#f0d599\] {
+      border-color: rgba(251, 191, 36, 0.35) !important;
+    }
+
+    html.dark .pill-btn,
+    html.dark .nav-tab.active,
+    html.dark .chip-btn.active,
+    html.dark .toggle-pill.active,
+    html.dark .bg-\[\#1d1d1f\] {
+      background-color: #f5f5f7 !important;
+      color: #0c0d10 !important;
+      border-color: #f5f5f7 !important;
+    }
+
+    html.dark .pill-btn:hover {
+      background-color: #ffffff !important;
+    }
+
+    html.dark .pill-btn-secondary,
+    html.dark .chip-btn,
+    html.dark .toggle-pill {
+      background-color: #16181f;
+      color: #f5f5f7;
+      border-color: #2a2d37;
+    }
+
+    html.dark .pill-btn-secondary:hover,
+    html.dark .chip-btn:hover {
+      background-color: #20232d;
+      border-color: #525766;
+    }
+
+    html.dark .trend-card {
+      background-color: #13151b;
+      border-color: #2a2d37;
+    }
+
+    html.dark .trend-card:hover {
+      border-color: #4b5060;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    html.dark .stage-row.active {
+      background: #1f232d;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
+    }
+
+    html.dark .stage-row:not(.active):hover {
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    html.dark .dark-ai-card {
+      background: #161922;
+      border: 1px solid #2e3342;
+      color: #f5f5f7;
+    }
+
+    html.dark .breadth-bar-track {
+      background: #252833;
+    }
+
+    html.dark .draw-canvas {
+      background-color: #13151b;
+      background-image:
+        linear-gradient(to right, rgba(255, 255, 255, 0.06) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+    }
+
+    html.dark .toast {
+      background: #f5f5f7;
+      color: #0c0d10;
+    }
+
+    html.dark input,
+    html.dark select {
+      background-color: #13151b !important;
+      color: #f5f5f7 !important;
+      border-color: #2a2d37 !important;
+    }
+
+    html.dark input::placeholder {
+      color: #71717a;
+    }
+
+    html.dark svg text[fill="#6e6e73"],
+    html.dark svg text[fill="#1d1d1f"] {
+      fill: #a1a1aa;
+    }
+
+    html.dark svg line[stroke="#eeeeef"],
+    html.dark svg line[stroke="#dedee2"] {
+      stroke: #262933;
+    }
   </style>
 </head>
 <body>
@@ -400,7 +566,11 @@
         <a href="#research" data-tab-link="research" class="nav-tab">Tools</a>
       </nav>
 
-      <div class="hidden md:flex items-center gap-3 shrink-0">
+      <div class="hidden md:flex items-center gap-2.5 shrink-0">
+        <button id="themeToggleBtn" type="button" aria-label="Toggle dark mode" aria-pressed="false" title="Toggle dark mode" class="p-2 rounded-full border border-[#dedee2] bg-white text-[#1d1d1f] hover:bg-[#f5f5f7] transition-colors">
+          <svg class="theme-icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+          <svg class="theme-icon-sun hidden" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
+        </button>
         <button id="openWatchlistBtn" type="button" class="text-[13px] text-[#6e6e73] hover:text-[#1d1d1f] px-3 py-1.5 rounded-full border border-[#dedee2] bg-white transition-colors flex items-center gap-1.5">
           <span>Watchlist</span>
           <span id="watchlistCountBadge" class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 text-[11px] font-semibold rounded-full bg-[#f5f5f7] text-[#1d1d1f]">2</span>
@@ -410,6 +580,10 @@
       </div>
 
       <div class="flex md:hidden items-center gap-2">
+        <button id="themeToggleMobileBtn" type="button" aria-label="Toggle dark mode" aria-pressed="false" class="p-1.5 rounded-full border border-[#dedee2] bg-white text-[#1d1d1f]">
+          <svg class="theme-icon-moon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+          <svg class="theme-icon-sun hidden" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
+        </button>
         <button id="openWatchlistMobileBtn" type="button" class="text-[12px] text-[#1d1d1f] px-2.5 py-1.5 rounded-full border border-[#dedee2] bg-white">
           Saved (<span id="watchlistCountMobile">2</span>)
         </button>
@@ -4277,6 +4451,44 @@
       });
 
       renderPortfolioTracker();
+
+      // Dark Mode Toggle (persisted in localStorage, respects system preference)
+      const THEME_KEY = "trendpilot_theme";
+      function applyTheme(mode) {
+        const isDark = mode === "dark";
+        document.documentElement.classList.toggle("dark", isDark);
+        ["themeToggleBtn", "themeToggleMobileBtn"].forEach((id) => {
+          const btn = document.getElementById(id);
+          if (!btn) return;
+          btn.setAttribute("aria-pressed", String(isDark));
+          const moon = btn.querySelector(".theme-icon-moon");
+          const sun = btn.querySelector(".theme-icon-sun");
+          if (moon) moon.classList.toggle("hidden", isDark);
+          if (sun) sun.classList.toggle("hidden", !isDark);
+        });
+      }
+
+      let savedTheme = null;
+      try {
+        savedTheme = localStorage.getItem(THEME_KEY);
+      } catch (e) {}
+      const initialTheme =
+        savedTheme ||
+        (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+      applyTheme(initialTheme);
+
+      ["themeToggleBtn", "themeToggleMobileBtn"].forEach((id) => {
+        const btn = document.getElementById(id);
+        if (!btn) return;
+        btn.addEventListener("click", () => {
+          const next = document.documentElement.classList.contains("dark") ? "light" : "dark";
+          applyTheme(next);
+          try {
+            localStorage.setItem(THEME_KEY, next);
+          } catch (e) {}
+          showToast(next === "dark" ? "Dark mode enabled" : "Light mode enabled");
+        });
+      });
 
     })();
   </script>

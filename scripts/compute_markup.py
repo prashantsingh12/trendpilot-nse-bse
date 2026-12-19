@@ -244,6 +244,7 @@ def compute_technical_trend(
             "trendChangePrice": round(first_px, 2),
             "trendPerfPct": round(perf, 2),
             "trendDays": int(len(closes)),
+            "trendSinceStart": True,
         }
 
     is_up_series = (ema20 >= sma50).loc[valid_mask].to_numpy()
@@ -518,7 +519,7 @@ def main() -> None:
     }
 
     args.out.parent.mkdir(parents=True, exist_ok=True)
-    args.out.write_text(json.dumps(payload, separators=(",", ":")), encoding="utf-8")
+    args.out.write_text(json.dumps(payload, separators=(",", ":"), allow_nan=False), encoding="utf-8")
     print(f"[OK] Exported {len(out_df)} NSE/BSE stocks ({len(liquid_df)} liquid >=0.25Cr, as of {latest_date}) -> {args.out}")
     print(f"     Stage breakdown: {stage_counts}")
     print(f"     Trend breakdown: {trend_counts}")

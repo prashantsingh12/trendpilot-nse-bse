@@ -1,0 +1,257 @@
+#!/usr/bin/env python3
+"""
+Compute 4-stage Market Cycle (Accumulation, Markup, Distribution, Markdown),
+RSI(14), Relative Strength percentile (1-99), 20-day Relative Volume, breakout
+flags, support/resistance levels, and 20-point normalized price shapes from
+data/market.db, then export docs/data/stocks.json for TrendPilot.
+
+Usage:
+  python scripts/compute_markup.py
+  python scripts/compute_markup.py --min-turnover-cr 0.5 --max-stocks 1500
+"""
+
+import argparse
+import json
+import sqlite3
+from datetime import datetime, timezone
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+DB_PATH = Path("data/market.db")
+OUT_PATH = Path("docs/data/stocks.json")
+
+
+def compute_rsi(close: pd.Series, period: int = 14) -> float:
+    if len(close) < period + 1:
+        return 50.0
+    delta = close.diff()
+    gain = delta.clip(lower=0.0)
+    loss = -delta.clip(upper=0.0)
+    avg_gain = gain.ewm(alpha=1 / period, min_periods=period, adjust=False).mean().iloc[-1]
+    avg_loss = loss.ewm(alpha=1 / period, min_periods=period, adjust=False).mean().iloc[-1]
+    if avg_loss == 0:
+        return 100.0
+    rs = avg_gain / avg_loss
+    return round(float(100.0 - (100.0 / (1.0 + rs))), 1)
+
+
+def classify_stage(close: float, dma50: float, dma50_prev: float, dma150: float, dma200: float) -> str:
+    """Weinstein-inspired 4-stage market-cycle classifier."""
+    slope_up = dma50 > dma50_prev
+    above_50 = close > dma50
+    above_150 = close > dma150
+    above_200 = close > dma200
+
+    if above_50 and above_150 and above_200 and slope_up and dma50 >= dma150 * 0.99:
+        return "Markup"
+    if (not above_50) and (not above_150) and (not slope_up) and close < dma200:
+        return "Markdown"
+    if above_200 and (not above_50 or not slope_up):
+        return "Distribution"
+    return "Accumulation"
+
+
+def resample_shape_20(closes: np.ndarray) -> list[int]:
+    """Normalize recent close series to 20 points scaled between 15 and 95 for Draw to Scan."""
+    if len(closes) == 0:
+        return [50] * 20
+    if len(closes) == 1:
+        return [50] * 20
+    x_old = np.linspace(0, 1, len(closes))
+    x_new = np.linspace(0, 1, 20)
+    interp = np.interp(x_new, x_old, closes)
+    lo, hi = float(np.min(interp)), float(np.max(interp))
+    span = max(hi - lo, 1e-6)
+    scaled = 15.0 + ((interp - lo) / span) * 80.0
+    return [int(round(v)) for v in scaled]
+
+
+def detect_pattern(stage: str, breakout: bool, rel_vol: float, dma50_pct: float, near_52w: bool) -> tuple[str, str, str]:
+    if breakout and rel_vol >= 1.5 and near_52w:
+        return (
+            "52W High Breakout",
+            "Clearing multi-week resistance near 52-week highs backed by expanding volume.",
+            "Strong · 88/100",
+        )
+    if breakout:
+        return (
+            "Range Breakout",
+            "Breaking above recent 20-day resistance with constructive follow-through.",
+            "Solid · 82/100",
+        )
+    if stage == "Markup" and 0 <= dma50_pct <= 8:
+        return (
+            "Ascending Base",
+            "Holding tightly above a rising 50-day average with controlled pullbacks.",
+            "Strong · 84/100",
+        )
+    if stage == "Accumulation":
+        return (
+            "Base Building",
+            "Sideways consolidation near long-term support as overhead supply dries up.",
+            "Developing · 72/100",
+        )
+    if stage == "Distribution":
+        return (
+            "Momentum Fade",
+            "Extended prior advance losing momentum near the 50-day average.",
+            "Caution · 45/100",
+        )
+    return (
+        "Lower-High Downtrend",
+        "Trading below declining moving averages with persistent overhead supply.",
+        "Weak · 30/100",
+    )
+
+
+def build_ai_summary(stage: str, ticker: str, support: float, resistance: float, rel_vol: float, rsi: float) -> tuple[str, str]:
+    if stage == "Markup":
+        return (
+            f"Constructive Markup uptrend in {ticker}",
+            f"Trading above rising 50-day and 200-day averages with RSI at {rsi} and {rel_vol:.1f}× relative volume. Key support sits near ₹{support:,.0f} with breakout resistance around ₹{resistance:,.0f}.",
+        )
+    if stage == "Accumulation":
+        return (
+            f"Early Accumulation base forming in {ticker}",
+            f"Price is stabilizing near ₹{support:,.0f} support. Watch for a volume-backed close above ₹{resistance:,.0f} to confirm a transition into Stage 2 Markup.",
+        )
+    if stage == "Distribution":
+        return (
+            f"Momentum slowing in {ticker} after prior advance",
+            f"Rallies are meeting supply below ₹{resistance:,.0f} while short-term trend flattens. Tight risk management near ₹{support:,.0f} is warranted.",
+        )
+    return (
+        f"Stage 4 Markdown trend in {ticker}",
+        f"Trading beneath declining moving averages with RSI at {rsi}. Avoid long swing entries until a fresh base forms above ₹{resistance:,.0f}.",
+    )
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Compute Markup stages and export docs/data/stocks.json.")
+    parser.add_argument("--db", type=Path, default=DB_PATH, help="SQLite DB path")
+    parser.add_argument("--out", type=Path, default=OUT_PATH, help="Output JSON path")
+    parser.add_argument("--min-days", type=int, default=20, help="Minimum trading days required per stock")
+    parser.add_argument("--min-turnover-cr", type=float, default=0.25, help="Minimum 20D avg daily turnover in ₹ Cr (0 to include all illiquid stocks)")
+    parser.add_argument("--max-stocks", type=int, default=2500, help="Max stocks to include in frontend JSON (sorted by RS)")
+    args = parser.parse_args()
+
+    conn = sqlite3.connect(args.db)
+    df = pd.read_sql_query(
+        """
+        SELECT trade_date, isin, exchange, symbol, name, open, high, low, close, prev_close, volume, turnover
+        FROM eod_prices
+        ORDER BY isin, trade_date
+        """,
+        conn,
+    )
+    conn.close()
+
+    if df.empty:
+        raise SystemExit("No EOD data found in database. Run fetch_bhavcopy.py first.")
+
+    latest_date = str(df["trade_date"].max())
+    records = []
+
+    for isin, grp in df.groupby("isin", sort=False):
+        if len(grp) < args.min_days:
+            continue
+        last = grp.iloc[-1]
+        if str(last["trade_date"]) != latest_date:
+            continue
+
+        avg_turnover_cr = float(grp["turnover"].tail(20).mean()) / 1e7
+        if avg_turnover_cr < args.min_turnover_cr:
+            continue
+
+        closes = grp["close"].astype(float)
+        highs = grp["high"].astype(float)
+        lows = grp["low"].astype(float)
+        vols = grp["volume"].astype(float)
+
+        close_val = float(closes.iloc[-1])
+        prev_close = float(last["prev_close"]) if pd.notna(last["prev_close"]) and float(last["prev_close"]) > 0 else float(closes.iloc[-2])
+        change_pct = ((close_val - prev_close) / prev_close) * 100.0 if prev_close > 0 else 0.0
+
+        dma50 = float(closes.tail(50).mean())
+        dma50_prev = float(closes.iloc[:-5].tail(50).mean()) if len(closes) > 10 else dma50
+        dma150 = float(closes.tail(150).mean())
+        dma200 = float(closes.tail(200).mean())
+        dma50_pct = ((close_val - dma50) / dma50) * 100.0 if dma50 > 0 else 0.0
+
+        avg_vol20 = float(vols.iloc[:-1].tail(20).mean()) if len(vols) > 5 else float(vols.mean())
+        rel_vol = float(vols.iloc[-1] / avg_vol20) if avg_vol20 > 0 else 1.0
+
+        rsi = compute_rsi(closes, 14)
+
+        # Weighted 6-month / 3-month return for cross-sectional Relative Strength rank
+        ret_3m = (close_val / float(closes.iloc[max(0, len(closes) - 63)]) - 1.0) * 100.0
+        ret_6m = (close_val / float(closes.iloc[max(0, len(closes) - 126)]) - 1.0) * 100.0
+        raw_rs = 0.6 * ret_3m + 0.4 * ret_6m
+
+        high_52w = float(highs.tail(252).max())
+        near_52w = close_val >= high_52w * 0.92
+
+        prev_20_high = float(highs.iloc[:-1].tail(20).max()) if len(highs) > 2 else close_val
+        support = round(float(lows.tail(20).min()), 2)
+        resistance = round(max(prev_20_high, close_val * 1.01), 2)
+        breakout = bool(close_val > prev_20_high and rel_vol >= 1.3)
+
+        stage = classify_stage(close_val, dma50, dma50_prev, dma150, dma200)
+        pattern, pattern_detail, pattern_score = detect_pattern(stage, breakout, rel_vol, dma50_pct, near_52w)
+        ai_headline, ai_summary = build_ai_summary(stage, str(last["symbol"]), support, resistance, rel_vol, rsi)
+
+        records.append(
+            {
+                "id": str(last["symbol"]),
+                "isin": str(isin),
+                "exchange": str(last["exchange"]),
+                "ticker": str(last["symbol"]),
+                "name": str(last["name"]),
+                "sector": f"{last['exchange']} Equity",
+                "stage": stage,
+                "price": round(close_val, 2),
+                "changePct": round(change_pct, 2),
+                "rawRs": raw_rs,
+                "rsi": round(rsi),
+                "relVol": round(rel_vol, 2),
+                "dma50Pct": round(dma50_pct, 2),
+                "near52W": near_52w,
+                "breakout": breakout,
+                "support": support,
+                "resistance": resistance,
+                "pattern": pattern,
+                "patternDetail": pattern_detail,
+                "patternScore": pattern_score,
+                "aiHeadline": ai_headline,
+                "aiSummary": ai_summary,
+                "shape": resample_shape_20(closes.tail(60).to_numpy()),
+            }
+        )
+
+    if not records:
+        raise SystemExit("No stocks met minimum history/turnover filters.")
+
+    # Convert rawRs into 1-99 percentile Relative Strength rating
+    out_df = pd.DataFrame(records)
+    out_df["rs"] = (out_df["rawRs"].rank(pct=True) * 98 + 1).round().astype(int)
+    out_df = out_df.drop(columns=["rawRs"]).sort_values(by=["rs", "relVol"], ascending=[False, False]).head(args.max_stocks)
+
+    stage_counts = out_df["stage"].value_counts().to_dict()
+    payload = {
+        "asOfDate": latest_date,
+        "generatedAtUtc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "totalTracked": int(len(out_df)),
+        "stageCounts": stage_counts,
+        "stocks": out_df.to_dict(orient="records"),
+    }
+
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    args.out.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+    print(f"[OK] Exported {len(out_df)} NSE/BSE stocks (as of {latest_date}) -> {args.out}")
+    print(f"     Stage breakdown: {stage_counts}")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,2561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TrendPilot — Swing Trading Research for Indian Equities</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #ffffff;
+      --ink: #1d1d1f;
+      --muted: #6e6e73;
+      --surface: #f5f5f7;
+      --line: #dedee2;
+      --header-line: #eeeeef;
+      --green: #28754e;
+      --green-soft: #e9f4ee;
+      --amber: #9a6700;
+      --amber-soft: #fef6e4;
+      --red: #b42318;
+      --red-soft: #fdecec;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      overflow-x: hidden;
+    }
+
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(255, 255, 255, 0.93);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--header-line);
+    }
+
+    .pill-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      border-radius: 999px;
+      background: var(--ink);
+      color: #ffffff;
+      font-weight: 500;
+      transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease;
+      cursor: pointer;
+    }
+
+    .pill-btn:hover {
+      background: #000000;
+    }
+
+    .pill-btn:active {
+      transform: scale(0.98);
+    }
+
+    .pill-btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      border-radius: 999px;
+      background: var(--surface);
+      color: var(--ink);
+      font-weight: 500;
+      border: 1px solid var(--line);
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+      cursor: pointer;
+    }
+
+    .pill-btn-secondary:hover {
+      background: #ebebf0;
+    }
+
+    .surface-card {
+      background: var(--surface);
+      border-radius: 20px;
+    }
+
+    .hairline {
+      border-color: var(--line);
+    }
+
+    .display-h1 {
+      font-size: clamp(2.75rem, 7vw, 5.75rem);
+      line-height: 1.03;
+      letter-spacing: -0.04em;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .display-h2 {
+      font-size: clamp(2rem, 4.2vw, 3.25rem);
+      line-height: 1.08;
+      letter-spacing: -0.03em;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .display-h3 {
+      font-size: clamp(1.35rem, 2.2vw, 1.85rem);
+      line-height: 1.2;
+      letter-spacing: -0.02em;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .stage-row {
+      transition: background-color 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease;
+      border-radius: 14px;
+      cursor: pointer;
+    }
+
+    .stage-row.active {
+      background: #ffffff;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+    }
+
+    .stage-row:not(.active):hover {
+      background: rgba(255, 255, 255, 0.55);
+    }
+
+    .focus-badge {
+      background: var(--green);
+      color: #ffffff;
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      padding: 3px 8px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .chip-btn {
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: #ffffff;
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 500;
+      padding: 6px 14px;
+      transition: all 0.15s ease;
+      cursor: pointer;
+    }
+
+    .chip-btn:hover {
+      border-color: var(--ink);
+    }
+
+    .chip-btn.active {
+      background: var(--ink);
+      color: #ffffff;
+      border-color: var(--ink);
+    }
+
+    .toggle-pill {
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: #ffffff;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 5px 12px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .toggle-pill.active {
+      background: var(--ink);
+      color: #ffffff;
+      border-color: var(--ink);
+    }
+
+    .dark-ai-card {
+      background: var(--ink);
+      color: #ffffff;
+      border-radius: 20px;
+    }
+
+    details.faq-item {
+      border-bottom: 1px solid var(--line);
+    }
+
+    details.faq-item summary {
+      list-style: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: 1.25rem 0;
+      font-size: 1.05rem;
+      font-weight: 500;
+      color: var(--ink);
+    }
+
+    details.faq-item summary::-webkit-details-marker {
+      display: none;
+    }
+
+    details.faq-item summary .faq-plus {
+      transition: transform 0.2s ease;
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+
+    details.faq-item[open] summary .faq-plus {
+      transform: rotate(45deg);
+      color: var(--ink);
+    }
+
+    .draw-canvas {
+      touch-action: none;
+      cursor: crosshair;
+      background-image:
+        linear-gradient(to right, rgba(222, 222, 226, 0.45) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(222, 222, 226, 0.45) 1px, transparent 1px);
+      background-size: 32px 32px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(16px);
+      background: var(--ink);
+      color: #ffffff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 500;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 60;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(29, 29, 31, 0.45);
+      backdrop-filter: blur(4px);
+      z-index: 50;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(29, 29, 31, 0.35);
+      z-index: 50;
+      display: none;
+      justify-content: flex-end;
+    }
+
+    .drawer-backdrop.open {
+      display: flex;
+    }
+
+    .breadth-bar-track {
+      height: 8px;
+      background: #e5e5ea;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .breadth-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.35s ease;
+    }
+
+    section[id] {
+      scroll-margin-top: 72px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header class="site-header">
+    <div class="max-w-6xl mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-4">
+      <a href="#top" class="text-[20px] font-semibold tracking-tight text-[#1d1d1f] flex items-center gap-2 shrink-0">
+        <span class="inline-block w-2.5 h-2.5 rounded-full bg-[#28754e]"></span>
+        trendpilot
+      </a>
+
+      <nav class="hidden md:flex items-center gap-7 text-[14px] text-[#6e6e73]" aria-label="Primary">
+        <a href="#autopilot" class="hover:text-[#1d1d1f] transition-colors">Autopilot</a>
+        <a href="#chart-analyzer" class="hover:text-[#1d1d1f] transition-colors">Chart Analyzer</a>
+        <a href="#markup" class="hover:text-[#1d1d1f] transition-colors">Markup stocks</a>
+        <a href="#research" class="hover:text-[#1d1d1f] transition-colors">Research tools</a>
+        <a href="#membership" class="hover:text-[#1d1d1f] transition-colors">Pricing</a>
+      </nav>
+
+      <div class="hidden md:flex items-center gap-3 shrink-0">
+        <button id="openWatchlistBtn" type="button" class="text-[13px] text-[#6e6e73] hover:text-[#1d1d1f] px-3 py-1.5 rounded-full border border-[#dedee2] bg-white transition-colors flex items-center gap-1.5">
+          <span>Watchlist</span>
+          <span id="watchlistCountBadge" class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 text-[11px] font-semibold rounded-full bg-[#f5f5f7] text-[#1d1d1f]">2</span>
+        </button>
+        <button id="loginBtn" type="button" class="text-[14px] font-medium text-[#1d1d1f] hover:opacity-70 px-2 py-1.5 transition-opacity">Log in</button>
+        <button id="startFreeHeaderBtn" type="button" class="pill-btn text-[14px] px-4 py-2">Start free</button>
+      </div>
+
+      <div class="flex md:hidden items-center gap-2">
+        <button id="openWatchlistMobileBtn" type="button" class="text-[12px] text-[#1d1d1f] px-2.5 py-1.5 rounded-full border border-[#dedee2] bg-white">
+          Saved (<span id="watchlistCountMobile">2</span>)
+        </button>
+        <button id="mobileMenuBtn" type="button" aria-label="Toggle menu" class="p-2 rounded-lg text-[#1d1d1f] hover:bg-[#f5f5f7]">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="3" y1="7" x2="21" y2="7"></line>
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="17" x2="21" y2="17"></line>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Dropdown Menu -->
+    <div id="mobileMenu" class="hidden md:hidden border-t border-[#eeeeef] bg-white px-5 py-4 space-y-3">
+      <div class="flex flex-col gap-2.5 text-[15px] text-[#1d1d1f]">
+        <a href="#autopilot" class="mobile-nav-link py-1">Autopilot</a>
+        <a href="#chart-analyzer" class="mobile-nav-link py-1">Chart Analyzer</a>
+        <a href="#markup" class="mobile-nav-link py-1">Markup stocks</a>
+        <a href="#research" class="mobile-nav-link py-1">Research tools</a>
+        <a href="#membership" class="mobile-nav-link py-1">Pricing</a>
+      </div>
+      <div class="pt-3 border-t border-[#eeeeef] flex items-center gap-3">
+        <button id="loginMobileBtn" type="button" class="pill-btn-secondary text-[14px] px-4 py-2 flex-1">Log in</button>
+        <button id="startFreeMobileBtn" type="button" class="pill-btn text-[14px] px-4 py-2 flex-1">Start free</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Hero Section -->
+    <section class="max-w-6xl mx-auto px-5 sm:px-8 pt-16 sm:pt-24 pb-16 sm:pb-24 text-center">
+      <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#f5f5f7] text-[12px] font-medium text-[#6e6e73] mb-7">
+        <span class="w-2 h-2 rounded-full bg-[#28754e]"></span>
+        Swing trading research for Indian equities · Illustrative NIFTY 500 workspace
+      </div>
+      <h1 class="display-h1 max-w-4xl mx-auto">Built for swing traders.</h1>
+      <p class="mt-6 text-[18px] sm:text-[21px] leading-relaxed text-[#6e6e73] max-w-2xl mx-auto">
+        Screen Indian equities in plain English, focus on stocks in the Markup stage, and read any daily chart in seconds.
+      </p>
+      <div class="mt-9 flex flex-wrap items-center justify-center gap-4">
+        <button id="heroStartBtn" type="button" class="pill-btn text-[15px] px-7 py-3.5">Start free</button>
+        <a href="#markup" class="pill-btn-secondary text-[15px] px-7 py-3.5">Explore Markup stocks &rarr;</a>
+      </div>
+
+      <!-- Compact Snapshot Strip -->
+      <div class="mt-14 max-w-4xl mx-auto grid grid-cols-2 sm:grid-cols-4 gap-3 text-left">
+        <div class="surface-card p-4 sm:p-5">
+          <div class="text-[12px] text-[#6e6e73]">Universe covered</div>
+          <div class="mt-1 text-[22px] font-semibold tracking-tight text-[#1d1d1f]">NIFTY 500</div>
+          <div class="text-[12px] text-[#6e6e73] mt-0.5">NSE cash &amp; F&amp;O stocks</div>
+        </div>
+        <div class="surface-card p-4 sm:p-5">
+          <div class="text-[12px] text-[#6e6e73]">Markup stage (sample)</div>
+          <div class="mt-1 text-[22px] font-semibold tracking-tight text-[#28754e]" id="heroMarkupCount">6 setups</div>
+          <div class="text-[12px] text-[#6e6e73] mt-0.5">Developing uptrends</div>
+        </div>
+        <div class="surface-card p-4 sm:p-5">
+          <div class="text-[12px] text-[#6e6e73]">Leading sector</div>
+          <div class="mt-1 text-[22px] font-semibold tracking-tight text-[#1d1d1f]">Healthcare</div>
+          <div class="text-[12px] text-[#28754e] mt-0.5">93% above 50-DMA</div>
+        </div>
+        <div class="surface-card p-4 sm:p-5">
+          <div class="text-[12px] text-[#6e6e73]">Volume breakouts</div>
+          <div class="mt-1 text-[22px] font-semibold tracking-tight text-[#1d1d1f]" id="heroBreakoutCount">4 active</div>
+          <div class="text-[12px] text-[#6e6e73] mt-0.5">&ge; 1.5&times; average volume</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Autopilot Section -->
+    <section id="autopilot" class="border-t hairline">
+      <div class="max-w-6xl mx-auto px-5 sm:px-8 py-20 sm:py-28">
+        <div class="max-w-3xl">
+          <p class="text-[13px] font-semibold uppercase tracking-wider text-[#28754e]">Autopilot</p>
+          <h2 class="display-h2 mt-2">Describe a setup.<br />Get the screen.</h2>
+          <p class="mt-4 text-[18px] text-[#6e6e73] leading-relaxed">
+            Type what you look for in plain English. TrendPilot translates your intent into transparent rules and ranks matching stocks immediately.
+          </p>
+        </div>
+
+        <!-- Interactive Autopilot Query Box -->
+        <div class="mt-10 surface-card p-5 sm:p-8">
+          <div class="flex flex-col sm:flex-row gap-3">
+            <input
+              id="autopilotInput"
+              type="text"
+              value="NIFTY 500 stocks in Markup with RSI between 50 and 70, strongest relative strength first"
+              aria-label="Describe a stock screen in plain English"
+              class="flex-1 bg-white border border-[#dedee2] rounded-full px-5 py-3.5 text-[15px] text-[#1d1d1f] focus:outline-none focus:border-[#1d1d1f]"
+            />
+            <button id="runAutopilotBtn" type="button" class="pill-btn px-6 py-3.5 text-[14px] shrink-0">
+              Run screen
+            </button>
+          </div>
+
+          <div class="mt-4 flex flex-wrap items-center gap-2">
+            <span class="text-[12px] text-[#6e6e73] mr-1">Try:</span>
+            <button type="button" class="chip-btn autopilot-preset" data-query="NIFTY 500 stocks in Markup with RSI between 50 and 70, strongest relative strength first">Markup + RSI 50–70</button>
+            <button type="button" class="chip-btn autopilot-preset" data-query="Fresh breakouts with volume above 1.5x average">Breakouts &ge; 1.5&times; Vol</button>
+            <button type="button" class="chip-btn autopilot-preset" data-query="Healthcare stocks in Markup above 50 DMA">Healthcare Markup</button>
+            <button type="button" class="chip-btn autopilot-preset" data-query="Accumulation base setups with relative strength above 65">Accumulation bases</button>
+          </div>
+
+          <!-- Parsed Rules Strip -->
+          <div class="mt-6 pt-5 border-t border-[#dedee2] flex flex-wrap items-center justify-between gap-3">
+            <div id="autopilotRules" class="flex flex-wrap items-center gap-2 text-[12px]"></div>
+            <div id="autopilotMatchCount" class="text-[13px] font-medium text-[#6e6e73]"></div>
+          </div>
+
+          <!-- Live Autopilot Results Table -->
+          <div class="mt-5 overflow-x-auto bg-white rounded-2xl border border-[#dedee2]">
+            <table class="w-full text-left border-collapse min-w-[640px]">
+              <thead>
+                <tr class="border-b border-[#eeeeef] text-[12px] uppercase tracking-wider text-[#6e6e73]">
+                  <th class="py-3 px-4 font-medium">Stock</th>
+                  <th class="py-3 px-3 font-medium">Stage</th>
+                  <th class="py-3 px-3 font-medium text-right">Price (&#8377;)</th>
+                  <th class="py-3 px-3 font-medium text-right">RS</th>
+                  <th class="py-3 px-3 font-medium text-right">RSI (14)</th>
+                  <th class="py-3 px-3 font-medium text-right">Rel Vol</th>
+                  <th class="py-3 px-4 font-medium text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody id="autopilotTableBody" class="divide-y divide-[#eeeeef] text-[14px]"></tbody>
+            </table>
+          </div>
+          <p class="mt-3 text-[12px] text-[#6e6e73]">Illustrative sample NIFTY 500 dataset for screening workflow demonstration. Click any row to inspect it in the Chart Analyzer.</p>
+        </div>
+
+        <!-- 3-Column Feature Row -->
+        <div class="mt-12 grid grid-cols-1 md:grid-cols-3 gap-8">
+          <div>
+            <h3 class="text-[18px] font-semibold text-[#1d1d1f]">Plain English in</h3>
+            <p class="mt-2 text-[15px] text-[#6e6e73] leading-relaxed">Write the exact swing setup you have in mind without memorizing screener syntax or nested formulas.</p>
+          </div>
+          <div>
+            <h3 class="text-[18px] font-semibold text-[#1d1d1f]">Every rule checked</h3>
+            <p class="mt-2 text-[15px] text-[#6e6e73] leading-relaxed">See every parsed filter—stage, relative strength, RSI, and volume—before you trust the shortlist.</p>
+          </div>
+          <div>
+            <h3 class="text-[18px] font-semibold text-[#1d1d1f]">Yours to refine</h3>
+            <p class="mt-2 text-[15px] text-[#6e6e73] leading-relaxed">Jump straight from a shortlisted ticker into the chart analyzer or save candidates to your watchlist.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- AI Chart Analyzer Section -->
+    <section id="chart-analyzer" class="border-t hairline">
+      <div class="max-w-6xl mx-auto px-5 sm:px-8 py-20 sm:py-28">
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-6">
+          <div class="max-w-2xl">
+            <p class="text-[13px] font-semibold uppercase tracking-wider text-[#28754e]">AI Chart Analyzer</p>
+            <h2 class="display-h2 mt-2">Any chart, in plain words.</h2>
+            <p class="mt-4 text-[18px] text-[#6e6e73] leading-relaxed">
+              Inspect structure, moving averages, and detected chart patterns alongside a concise plain-English readout.
+            </p>
+          </div>
+
+          <!-- Stock Selector -->
+          <div id="analyzerStockPills" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <div class="mt-10 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <!-- Left: Interactive SVG Chart Card -->
+          <div class="lg:col-span-8 bg-white border border-[#dedee2] rounded-[20px] p-5 sm:p-6">
+            <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#eeeeef]">
+              <div>
+                <div class="flex items-center gap-2.5">
+                  <span id="chartTicker" class="text-[20px] font-semibold text-[#1d1d1f]"></span>
+                  <span id="chartStageBadge" class="focus-badge"></span>
+                </div>
+                <div id="chartCompanyMeta" class="text-[13px] text-[#6e6e73] mt-0.5"></div>
+              </div>
+
+              <!-- Timeframes -->
+              <div class="flex items-center gap-1 bg-[#f5f5f7] p-1 rounded-full">
+                <button type="button" class="tf-btn px-3 py-1 text-[12px] font-medium rounded-full text-[#6e6e73]" data-tf="3M">3M</button>
+                <button type="button" class="tf-btn px-3 py-1 text-[12px] font-medium rounded-full bg-white text-[#1d1d1f] shadow-sm" data-tf="6M">6M</button>
+                <button type="button" class="tf-btn px-3 py-1 text-[12px] font-medium rounded-full text-[#6e6e73]" data-tf="1Y">1Y</button>
+                <button type="button" class="tf-btn px-3 py-1 text-[12px] font-medium rounded-full text-[#6e6e73]" data-tf="2Y">2Y</button>
+                <button type="button" class="tf-btn px-3 py-1 text-[12px] font-medium rounded-full text-[#6e6e73]" data-tf="All">All</button>
+              </div>
+            </div>
+
+            <!-- OHLC & Overlay Toggles -->
+            <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
+              <div id="chartOhlcReadout" class="text-[12px] sm:text-[13px] font-mono text-[#1d1d1f] flex flex-wrap gap-x-3 gap-y-1"></div>
+              <div class="flex flex-wrap items-center gap-2">
+                <button id="togglePatternsBtn" type="button" class="toggle-pill active">Patterns</button>
+                <button id="toggleLevelsBtn" type="button" class="toggle-pill active">Support and trendlines</button>
+                <button id="toggleDmaBtn" type="button" class="toggle-pill active">50 DMA</button>
+              </div>
+            </div>
+
+            <!-- SVG Chart Area -->
+            <div class="mt-4 relative w-full h-[300px] sm:h-[340px] select-none">
+              <svg id="analyzerSvg" viewBox="0 0 720 320" class="w-full h-full overflow-visible" role="img" aria-label="Interactive daily stock chart"></svg>
+            </div>
+            <div class="mt-2 flex items-center justify-between text-[12px] text-[#6e6e73]">
+              <span>Hover or tap bars to inspect OHLC &amp; volume</span>
+              <button id="chartWatchlistBtn" type="button" class="font-medium text-[#1d1d1f] hover:underline">+ Add to watchlist</button>
+            </div>
+          </div>
+
+          <!-- Right: Dark AI Analysis Card + Patterns Card -->
+          <div class="lg:col-span-4 flex flex-col gap-5">
+            <div class="dark-ai-card p-6 sm:p-7">
+              <div class="flex items-center justify-between">
+                <span class="text-[12px] uppercase tracking-wider text-white/60 font-semibold">AI Analysis</span>
+                <span id="aiBiasTag" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#28754e] text-white">Constructive</span>
+              </div>
+              <h3 id="aiHeadline" class="mt-3 text-[20px] font-semibold leading-snug text-white"></h3>
+              <p id="aiSummary" class="mt-3 text-[14px] leading-relaxed text-white/80"></p>
+              <div class="mt-5 pt-4 border-t border-white/15 grid grid-cols-2 gap-3 text-[13px]">
+                <div>
+                  <div class="text-white/55 text-[11px] uppercase tracking-wider">Key support</div>
+                  <div id="aiSupport" class="font-semibold text-white mt-0.5"></div>
+                </div>
+                <div>
+                  <div class="text-white/55 text-[11px] uppercase tracking-wider">Breakout zone</div>
+                  <div id="aiResistance" class="font-semibold text-white mt-0.5"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="bg-white border border-[#dedee2] rounded-[20px] p-6">
+              <div class="flex items-center justify-between">
+                <span class="text-[14px] font-semibold text-[#1d1d1f]">Patterns</span>
+                <span class="text-[12px] font-semibold px-2 py-0.5 rounded-full bg-[#f5f5f7] text-[#1d1d1f]">1</span>
+              </div>
+              <div id="patternName" class="mt-3 text-[16px] font-semibold text-[#1d1d1f]"></div>
+              <p id="patternDetail" class="mt-1.5 text-[14px] text-[#6e6e73] leading-relaxed"></p>
+              <div class="mt-4 flex items-center justify-between text-[12px] pt-3 border-t border-[#eeeeef]">
+                <span class="text-[#6e6e73]">Structure quality</span>
+                <span id="patternScore" class="font-semibold text-[#28754e]"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Flagship Markup Stage Section (#markup) -->
+    <section id="markup" class="border-t hairline">
+      <div class="max-w-6xl mx-auto px-5 sm:px-8 py-20 sm:py-28">
+        <!-- Top Split Layout -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+          <!-- Left Column: Copy & CTA -->
+          <div class="lg:col-span-6">
+            <h2 class="display-h2">Markup Stage</h2>
+            <p class="mt-3 text-[21px] font-medium text-[#1d1d1f] tracking-tight">
+              Our flagship market cycle stage screening.
+            </p>
+            <p class="mt-4 text-[17px] leading-relaxed text-[#6e6e73]">
+              A trend to work with. Our daily screen highlights stocks showing signs of a developing uptrend, giving your swing-trading research a focused starting point.
+            </p>
+            <div class="mt-7 flex flex-wrap items-center gap-4">
+              <button id="exploreMarkupBtn" type="button" class="pill-btn px-6 py-3 text-[15px]">
+                Explore Markup stocks &darr;
+              </button>
+              <span class="text-[13px] text-[#6e6e73]">Click any cycle stage on the right to filter the shortlist.</span>
+            </div>
+          </div>
+
+          <!-- Right Column: Signature Market Cycle Card -->
+          <div class="lg:col-span-6">
+            <div class="surface-card p-6 sm:p-[30px]">
+              <div class="flex items-center justify-between mb-5">
+                <h3 class="text-[20px] font-semibold text-[#1d1d1f] tracking-tight">The market cycle</h3>
+                <span class="text-[12px] text-[#6e6e73]">4-stage framework</span>
+              </div>
+
+              <div class="space-y-2" id="cycleStageList">
+                <div class="stage-row p-4 flex items-start gap-4" data-stage="Accumulation" role="button" tabindex="0">
+                  <span class="text-[13px] font-mono font-semibold text-[#6e6e73] pt-0.5">01</span>
+                  <div class="flex-1">
+                    <div class="font-semibold text-[16px] text-[#1d1d1f]">Accumulation</div>
+                    <div class="text-[14px] text-[#6e6e73] mt-0.5">A base takes shape.</div>
+                  </div>
+                </div>
+
+                <div class="stage-row active p-4 flex items-start gap-4" data-stage="Markup" role="button" tabindex="0">
+                  <span class="text-[13px] font-mono font-semibold text-[#28754e] pt-0.5">02</span>
+                  <div class="flex-1">
+                    <div class="flex items-center gap-2.5 flex-wrap">
+                      <span class="font-semibold text-[16px] text-[#1d1d1f]">Markup</span>
+                      <span class="focus-badge">Our focus</span>
+                    </div>
+                    <div class="text-[14px] text-[#6e6e73] mt-0.5">An upward trend develops.</div>
+                  </div>
+                </div>
+
+                <div class="stage-row p-4 flex items-start gap-4" data-stage="Distribution" role="button" tabindex="0">
+                  <span class="text-[13px] font-mono font-semibold text-[#6e6e73] pt-0.5">03</span>
+                  <div class="flex-1">
+                    <div class="font-semibold text-[16px] text-[#1d1d1f]">Distribution</div>
+                    <div class="text-[14px] text-[#6e6e73] mt-0.5">Strength begins to fade.</div>
+                  </div>
+                </div>
+
+                <div class="stage-row p-4 flex items-start gap-4" data-stage="Markdown" role="button" tabindex="0">
+                  <span class="text-[13px] font-mono font-semibold text-[#6e6e73] pt-0.5">04</span>
+                  <div class="flex-1">
+                    <div class="font-semibold text-[16px] text-[#1d1d1f]">Markdown</div>
+                    <div class="text-[14px] text-[#6e6e73] mt-0.5">A downtrend develops.</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="mt-5 pt-4 border-t border-[#dedee2] flex flex-wrap items-center justify-between gap-2 text-[13px] text-[#6e6e73]">
+                <span>A framework for understanding price behavior.</span>
+                <button id="openCycleGuideBtn" type="button" class="text-[#1d1d1f] font-medium hover:underline">
+                  Read about market-cycle theory &rarr;
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Interactive Stage Shortlist Drawer/Panel inside #markup -->
+        <div id="markupShortlistPanel" class="mt-14 pt-12 border-t hairline">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h3 class="display-h3" id="markupShortlistTitle">Markup stage shortlist</h3>
+              <p class="text-[14px] text-[#6e6e73] mt-1" id="markupShortlistSubtitle">
+                Stocks showing constructive uptrends above rising moving averages (illustrative sample data).
+              </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <select id="markupSectorFilter" aria-label="Filter shortlist by sector" class="bg-white border border-[#dedee2] rounded-full px-4 py-2 text-[13px] text-[#1d1d1f] focus:outline-none focus:border-[#1d1d1f]">
+                <option value="All">All sectors</option>
+                <option value="Healthcare">Healthcare</option>
+                <option value="Capital Goods">Capital Goods</option>
+                <option value="Consumer Services">Consumer Services</option>
+                <option value="Financials">Financials</option>
+                <option value="Information Technology">Information Technology</option>
+              </select>
+              <button id="markupShowAllStagesBtn" type="button" class="chip-btn">Show all stages</button>
+            </div>
+          </div>
+
+          <div class="mt-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" id="markupCardsGrid"></div>
+        </div>
+
+        <!-- Bottom 3-Column Feature Highlights -->
+        <div class="mt-16 pt-14 border-t hairline">
+          <div class="max-w-2xl">
+            <h3 class="display-h3">Why Markup makes the shortlist.</h3>
+            <p class="mt-3 text-[16px] text-[#6e6e73] leading-relaxed">
+              Markup highlights a potentially constructive phase of the market cycle. Our daily screen helps you focus on the setups worth investigating.
+            </p>
+          </div>
+          <div class="mt-10 grid grid-cols-1 md:grid-cols-3 gap-8">
+            <div>
+              <h4 class="text-[17px] font-semibold text-[#1d1d1f]">The trend takes shape.</h4>
+              <p class="mt-2 text-[15px] text-[#6e6e73] leading-relaxed">
+                Focus on stocks showing signs of a developing uptrend, with a clearer direction for your research.
+              </p>
+            </div>
+            <div>
+              <h4 class="text-[17px] font-semibold text-[#1d1d1f]">Momentum comes into focus.</h4>
+              <p class="mt-2 text-[15px] text-[#6e6e73] leading-relaxed">
+                Look for constructive price action that may support a swing setup over the days and weeks ahead.
+              </p>
+            </div>
+            <div>
+              <h4 class="text-[17px] font-semibold text-[#1d1d1f]">A stronger starting point.</h4>
+              <p class="mt-2 text-[15px] text-[#6e6e73] leading-relaxed">
+                Our daily screen brings these signals together into a focused shortlist for you to investigate.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Breakouts Section -->
+    <section id="breakouts" class="border-t hairline">
+      <div class="max-w-6xl mx-auto px-5 sm:px-8 py-20 sm:py-28">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+          <div class="lg:col-span-5">
+            <p class="text-[13px] font-semibold uppercase tracking-wider text-[#28754e]">Breakouts</p>
+            <h2 class="display-h2 mt-2">Catch the move as it clears.</h2>
+            <p class="mt-4 text-[17px] text-[#6e6e73] leading-relaxed">
+              Spot price clearing multi-week resistance backed by expanding volume (1.5&times; average or higher) so you don't chase extended moves.
+            </p>
+            <div class="mt-6 flex flex-wrap gap-2" id="breakoutFilterPills">
+              <button type="button" class="chip-btn active" data-bfilter="all">All Breakouts</button>
+              <button type="button" class="chip-btn" data-bfilter="vol15">Vol &ge; 1.5&times;</button>
+              <button type="button" class="chip-btn" data-bfilter="high52">Near 52W High</button>
+            </div>
+            <div id="breakoutList" class="mt-6 space-y-2.5"></div>
+          </div>
+
+          <div class="lg:col-span-7">
+            <div class="surface-card p-6 sm:p-8">
+              <div class="flex items-center justify-between gap-3 mb-4">
+                <div>
+                  <div id="breakoutChartTitle" class="text-[17px] font-semibold text-[#1d1d1f]">Resistance Breakout · Volume Expansion</div>
+                  <div id="breakoutChartMeta" class="text-[13px] text-[#6e6e73]">Select a breakout setup on the left to inspect its trigger level.</div>
+                </div>
+                <span id="breakoutVolBadge" class="focus-badge">1.8&times; Avg Vol</span>
+              </div>
+              <div class="bg-white rounded-2xl border border-[#dedee2] p-4">
+                <svg id="breakoutSvg" viewBox="0 0 600 250" class="w-full h-auto" role="img" aria-label="Breakout resistance and volume illustration"></svg>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Draw to Scan Section -->
+    <section id="draw" class="border-t hairline">
+      <div class="max-w-6xl mx-auto px-5 sm:px-8 py-20 sm:py-28">
+        <div class="max-w-2xl">
+          <p class="text-[13px] font-semibold uppercase tracking-wider text-[#28754e]">Draw to Scan</p>
+          <h2 class="display-h2 mt-2">Sketch the pattern.<br />Find the match.</h2>
+          <p class="mt-4 text-[17px] text-[#6e6e73] leading-relaxed">
+            Draw any price trajectory freehand on the canvas below—or load a classic swing structure—to scan for stocks with the closest recent price shape.
+          </p>
+        </div>
+
+        <div class="mt-10 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <div class="lg:col-span-7 surface-card p-5 sm:p-6">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+              <div class="flex flex-wrap gap-2">
+                <button type="button" class="chip-btn pattern-preset-btn" data-preset="cup">Cup and handle</button>
+                <button type="button" class="chip-btn pattern-preset-btn" data-preset="ascending">Ascending base</button>
+                <button type="button" class="chip-btn pattern-preset-btn" data-preset="double">Double bottom</button>
+              </div>
+              <div class="flex items-center gap-2">
+                <button id="drawExampleBtn" type="button" class="text-[13px] font-medium text-[#1d1d1f] hover:underline px-2 py-1">Use example</button>
+                <button id="drawClearBtn" type="button" class="text-[13px] font-medium text-[#6e6e73] hover:text-[#1d1d1f] px-2 py-1">Clear</button>
+              </div>
+            </div>
+
+            <div class="relative bg-white rounded-2xl border border-[#dedee2] overflow-hidden">
+              <canvas id="drawCanvas" class="draw-canvas w-full h-[260px] sm:h-[300px] block"></canvas>
+              <div id="drawHintOverlay" class="pointer-events-none absolute inset-0 flex items-center justify-center text-[14px] text-[#6e6e73]">
+                Draw a price curve left-to-right, or click a pattern preset above
+              </div>
+            </div>
+          </div>
+
+          <div class="lg:col-span-5 bg-white border border-[#dedee2] rounded-[20px] p-5 sm:p-6">
+            <div class="flex items-center justify-between pb-3 border-b border-[#eeeeef]">
+              <span class="text-[15px] font-semibold text-[#1d1d1f]">Closest shape matches</span>
+              <span id="drawStatusBadge" class="text-[12px] text-[#6e6e73]">Cup and handle</span>
+            </div>
+            <div id="drawMatchesList" class="mt-4 space-y-3"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Custom Screens & Research Tools (#research) -->
+    <section id="research" class="border-t hairline">
+      <div class="max-w-6xl mx-auto px-5 sm:px-8 py-20 sm:py-28">
+        <!-- Custom Screens -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+          <div class="lg:col-span-5">
+            <p class="text-[13px] font-semibold uppercase tracking-wider text-[#28754e]">Custom Screens</p>
+            <h2 class="display-h2 mt-2">Your criteria.<br />Your shortlist.</h2>
+            <p class="mt-4 text-[17px] text-[#6e6e73] leading-relaxed">
+              Combine trend stage, relative strength, and volume expansion into repeatable rules you can check every evening after market close.
+            </p>
+
+            <!-- Interactive Filter Card -->
+            <div class="mt-8 surface-card p-6 space-y-4">
+              <div>
+                <label for="csStage" class="block text-[12px] font-semibold uppercase tracking-wider text-[#6e6e73] mb-1.5">Trend</label>
+                <select id="csStage" class="w-full bg-white border border-[#dedee2] rounded-xl px-3.5 py-2.5 text-[14px] text-[#1d1d1f]">
+                  <option value="Markup" selected>Markup</option>
+                  <option value="Accumulation">Accumulation</option>
+                  <option value="Any">All stages</option>
+                </select>
+              </div>
+              <div>
+                <div class="flex items-center justify-between mb-1.5">
+                  <label for="csRs" class="text-[12px] font-semibold uppercase tracking-wider text-[#6e6e73]">Relative strength</label>
+                  <span id="csRsValue" class="text-[13px] font-semibold text-[#1d1d1f]">Above 70</span>
+                </div>
+                <input id="csRs" type="range" min="40" max="90" step="5" value="70" class="w-full accent-[#1d1d1f]" />
+              </div>
+              <div>
+                <div class="flex items-center justify-between mb-1.5">
+                  <label for="csVol" class="text-[12px] font-semibold uppercase tracking-wider text-[#6e6e73]">Relative volume</label>
+                  <span id="csVolValue" class="text-[13px] font-semibold text-[#1d1d1f]">Above 1.5&times;</span>
+                </div>
+                <input id="csVol" type="range" min="0.8" max="2.4" step="0.1" value="1.5" class="w-full accent-[#1d1d1f]" />
+              </div>
+              <div>
+                <label for="csSector" class="block text-[12px] font-semibold uppercase tracking-wider text-[#6e6e73] mb-1.5">Sector</label>
+                <select id="csSector" class="w-full bg-white border border-[#dedee2] rounded-xl px-3.5 py-2.5 text-[14px] text-[#1d1d1f]">
+                  <option value="All">All sectors</option>
+                  <option value="Healthcare">Healthcare</option>
+                  <option value="Capital Goods">Capital Goods</option>
+                  <option value="Consumer Services">Consumer Services</option>
+                  <option value="Financials">Financials</option>
+                  <option value="Information Technology">Information Technology</option>
+                </select>
+              </div>
+              <div class="pt-2 flex items-center justify-between">
+                <span id="csResultCount" class="text-[13px] font-medium text-[#28754e]"></span>
+                <button id="csResetBtn" type="button" class="text-[13px] text-[#6e6e73] hover:text-[#1d1d1f] underline">Reset rules</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="lg:col-span-7">
+            <div class="bg-white border border-[#dedee2] rounded-[20px] p-5 sm:p-6">
+              <div class="flex items-center justify-between pb-4 border-b border-[#eeeeef]">
+                <div>
+                  <h3 class="text-[17px] font-semibold text-[#1d1d1f]">Matching shortlist</h3>
+                  <p class="text-[13px] text-[#6e6e73]">Updates instantly as you adjust criteria</p>
+                </div>
+                <button id="saveScreenBtn" type="button" class="pill-btn-secondary text-[13px] px-4 py-1.5">Save screen</button>
+              </div>
+              <div id="customScreenResults" class="mt-4 divide-y divide-[#eeeeef]"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Market & Sectors + Portfolio Optimizer -->
+        <div class="mt-16 grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <!-- Market & Sectors Breadth -->
+          <div class="surface-card p-6 sm:p-8">
+            <div class="flex items-start justify-between gap-4">
+              <div>
+                <h3 class="display-h3">Market &amp; sectors</h3>
+                <p class="mt-2 text-[15px] text-[#6e6e73]">
+                  Percentage of NIFTY 500 constituents trading above their 50-day moving average. Click a sector to filter Custom Screens.
+                </p>
+              </div>
+            </div>
+
+            <div class="mt-7 space-y-5" id="sectorBreadthList"></div>
+          </div>
+
+          <!-- Portfolio Optimizer -->
+          <div class="surface-card p-6 sm:p-8 flex flex-col justify-between">
+            <div>
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <h3 class="display-h3">Portfolio optimizer</h3>
+                <div class="flex items-center gap-1 bg-white p-1 rounded-full border border-[#dedee2]">
+                  <button type="button" class="port-mode-btn px-3 py-1 text-[12px] font-medium rounded-full bg-[#1d1d1f] text-white" data-mode="balanced">Balanced</button>
+                  <button type="button" class="port-mode-btn px-3 py-1 text-[12px] font-medium rounded-full text-[#6e6e73]" data-mode="momentum">Momentum</button>
+                  <button type="button" class="port-mode-btn px-3 py-1 text-[12px] font-medium rounded-full text-[#6e6e73]" data-mode="defensive">Defensive</button>
+                </div>
+              </div>
+              <p class="mt-2 text-[15px] text-[#6e6e73]">
+                Size swing positions by volatility and sector concentration so no single theme dominates your risk.
+              </p>
+
+              <div class="mt-7 grid grid-cols-1 sm:grid-cols-2 gap-6 items-center">
+                <div class="flex justify-center">
+                  <svg id="portfolioDonutSvg" viewBox="0 0 200 200" class="w-44 h-44" role="img" aria-label="Portfolio allocation donut chart"></svg>
+                </div>
+                <div id="portfolioLegend" class="space-y-3 text-[14px]"></div>
+              </div>
+            </div>
+
+            <div class="mt-6 pt-4 border-t border-[#dedee2] grid grid-cols-3 gap-3 text-center">
+              <div>
+                <div class="text-[11px] uppercase tracking-wider text-[#6e6e73]">Est. Volatility</div>
+                <div id="portVolMetric" class="text-[16px] font-semibold text-[#1d1d1f] mt-0.5">14.2%</div>
+              </div>
+              <div>
+                <div class="text-[11px] uppercase tracking-wider text-[#6e6e73]">Max Sector Cap</div>
+                <div id="portCapMetric" class="text-[16px] font-semibold text-[#1d1d1f] mt-0.5">30%</div>
+              </div>
+              <div>
+                <div class="text-[11px] uppercase tracking-wider text-[#6e6e73]">Cash Buffer</div>
+                <div id="portCashMetric" class="text-[16px] font-semibold text-[#28754e] mt-0.5">15%</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Membership / Pricing Section -->
+    <section id="membership" class="border-t hairline">
+      <div class="max-w-5xl mx-auto px-5 sm:px-8 py-20 sm:py-28">
+        <div class="text-center max-w-2xl mx-auto">
+          <p class="text-[13px] font-semibold uppercase tracking-wider text-[#28754e]">Pricing</p>
+          <h2 class="display-h2 mt-2">Simple, transparent plans.</h2>
+          <p class="mt-3 text-[17px] text-[#6e6e73]">Start free with market snapshots and watchlists. Upgrade whenever you want the full research suite.</p>
+
+          <div class="mt-7 inline-flex items-center gap-1 p-1 rounded-full bg-[#f5f5f7] border border-[#dedee2]">
+            <button id="billMonthlyBtn" type="button" class="px-4 py-1.5 rounded-full text-[13px] font-medium bg-[#1d1d1f] text-white">Monthly</button>
+            <button id="billAnnualBtn" type="button" class="px-4 py-1.5 rounded-full text-[13px] font-medium text-[#6e6e73]">13-Month Plan <span class="text-[#28754e] ml-1">Save 23%</span></button>
+          </div>
+        </div>
+
+        <div class="mt-12 grid grid-cols-1 md:grid-cols-2 gap-6">
+          <!-- Free Plan -->
+          <div class="bg-white border border-[#dedee2] rounded-[20px] p-8 flex flex-col justify-between">
+            <div>
+              <div class="text-[18px] font-semibold text-[#1d1d1f]">Free</div>
+              <div class="mt-4 flex items-baseline gap-1">
+                <span class="text-[44px] font-semibold tracking-tight text-[#1d1d1f]">&#8377;0</span>
+                <span class="text-[14px] text-[#6e6e73]">forever</span>
+              </div>
+              <p class="mt-3 text-[15px] text-[#6e6e73]">Essential daily market pulse and personal watchlist tracking.</p>
+              <ul class="mt-6 space-y-3 text-[14px] text-[#1d1d1f]">
+                <li class="flex items-center gap-2.5"><span class="text-[#28754e] font-bold">&#10003;</span> Daily market snapshot &amp; breadth</li>
+                <li class="flex items-center gap-2.5"><span class="text-[#28754e] font-bold">&#10003;</span> Stock search across NIFTY 500</li>
+                <li class="flex items-center gap-2.5"><span class="text-[#28754e] font-bold">&#10003;</span> Personal watchlist</li>
+              </ul>
+            </div>
+            <button type="button" class="plan-select-btn pill-btn-secondary w-full py-3 mt-8 text-[14px]" data-plan="Free">Get started free</button>
+          </div>
+
+          <!-- Premium Plan -->
+          <div class="surface-card border border-[#1d1d1f] rounded-[20px] p-8 flex flex-col justify-between relative">
+            <div>
+              <div class="flex items-center justify-between">
+                <span class="text-[18px] font-semibold text-[#1d1d1f]">Premium</span>
+                <span class="focus-badge">Full suite</span>
+              </div>
+              <div class="mt-4 flex items-baseline gap-1.5">
+                <span id="premiumPrice" class="text-[44px] font-semibold tracking-tight text-[#1d1d1f]">&#8377;399</span>
+                <span id="premiumPeriod" class="text-[14px] text-[#6e6e73]">/ month</span>
+              </div>
+              <p class="mt-3 text-[15px] text-[#6e6e73]">Everything built for disciplined swing-trading research in Indian equities.</p>
+              <ul class="mt-6 space-y-3 text-[14px] text-[#1d1d1f]">
+                <li class="flex items-center gap-2.5"><span class="text-[#28754e] font-bold">&#10003;</span> Autopilot plain-English screening</li>
+                <li class="flex items-center gap-2.5"><span class="text-[#28754e] font-bold">&#10003;</span> AI Chart Analyzer &amp; pattern overlays</li>
+                <li class="flex items-center gap-2.5"><span class="text-[#28754e] font-bold">&#10003;</span> Daily Markup stocks &amp; stage changes</li>
+                <li class="flex items-center gap-2.5"><span class="text-[#28754e] font-bold">&#10003;</span> Custom screens, Draw to Scan &amp; backtests</li>
+                <li class="flex items-center gap-2.5"><span class="text-[#28754e] font-bold">&#10003;</span> Sector breadth &amp; portfolio optimizer</li>
+              </ul>
+            </div>
+            <button type="button" class="plan-select-btn pill-btn w-full py-3 mt-8 text-[14px]" data-plan="Premium">Start Premium trial</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ Section -->
+    <section id="faq" class="border-t hairline">
+      <div class="max-w-3xl mx-auto px-5 sm:px-8 py-20 sm:py-24">
+        <h2 class="display-h2 text-center">Questions, answered.</h2>
+
+        <div class="mt-10 border-t hairline">
+          <details class="faq-item" open>
+            <summary>
+              <span>Who is TrendPilot built for?</span>
+              <span class="faq-plus text-[22px] leading-none">+</span>
+            </summary>
+            <p class="pb-5 text-[15px] text-[#6e6e73] leading-relaxed">
+              TrendPilot is designed for positional and swing traders researching Indian equities across NIFTY 50, NIFTY 500, and F&amp;O-eligible stocks using price action, relative strength, and market-cycle stages.
+            </p>
+          </details>
+
+          <details class="faq-item">
+            <summary>
+              <span>How are Markup stocks selected?</span>
+              <span class="faq-plus text-[22px] leading-none">+</span>
+            </summary>
+            <p class="pb-5 text-[15px] text-[#6e6e73] leading-relaxed">
+              We classify stocks using a four-stage market-cycle framework—Accumulation, Markup, Distribution, and Markdown—based on moving-average slope, price structure, and relative strength. Markup highlights stocks transitioning into or sustaining constructive uptrends.
+            </p>
+          </details>
+
+          <details class="faq-item">
+            <summary>
+              <span>What is included in Free vs. Premium?</span>
+              <span class="faq-plus text-[22px] leading-none">+</span>
+            </summary>
+            <p class="pb-5 text-[15px] text-[#6e6e73] leading-relaxed">
+              The Free plan gives you market breadth snapshots, stock search, and a personal watchlist. Premium unlocks Autopilot screening, AI Chart Analyzer, daily Markup shortlists, Draw to Scan, custom screens, and the portfolio optimizer.
+            </p>
+          </details>
+
+          <details class="faq-item">
+            <summary>
+              <span>How frequently is market data updated?</span>
+              <span class="faq-plus text-[22px] leading-none">+</span>
+            </summary>
+            <p class="pb-5 text-[15px] text-[#6e6e73] leading-relaxed">
+              In production, intraday snapshots refresh on a 15-minute delayed schedule between 9:30 am and 3:45 pm IST on trading days, with final end-of-day closing data processed after 4:00 pm IST. This interactive preview runs on an illustrative sample dataset.
+            </p>
+          </details>
+
+          <details class="faq-item">
+            <summary>
+              <span>Can I cancel my subscription anytime?</span>
+              <span class="faq-plus text-[22px] leading-none">+</span>
+            </summary>
+            <p class="pb-5 text-[15px] text-[#6e6e73] leading-relaxed">
+              Yes. You can cancel anytime from your account settings and keep full access through the end of your current billing period with no lock-in.
+            </p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- Closing CTA Section -->
+    <section class="bg-[#f5f5f7] border-t hairline">
+      <div class="max-w-4xl mx-auto px-5 sm:px-8 py-20 sm:py-24 text-center">
+        <h2 class="display-h2">Start with TrendPilot.</h2>
+        <p class="mt-4 text-[18px] text-[#6e6e73] max-w-xl mx-auto">
+          Bring clarity to your daily Indian equity research with Markup screening, plain-English filters, and clean charts.
+        </p>
+        <div class="mt-8 flex flex-wrap justify-center gap-3">
+          <button id="closingStartBtn" type="button" class="pill-btn px-7 py-3.5 text-[15px]">Start free</button>
+          <a href="#autopilot" class="pill-btn-secondary px-7 py-3.5 text-[15px]">Try Autopilot &uarr;</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t hairline bg-white">
+    <div class="max-w-6xl mx-auto px-5 sm:px-8 py-12">
+      <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
+        <div>
+          <div class="text-[18px] font-semibold tracking-tight text-[#1d1d1f] flex items-center gap-2">
+            <span class="inline-block w-2 h-2 rounded-full bg-[#28754e]"></span>
+            trendpilot
+          </div>
+          <p class="mt-1 text-[13px] text-[#6e6e73]">Swing trading research for Indian equities.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-6 text-[13px] text-[#6e6e73]">
+          <a href="#markup" class="hover:text-[#1d1d1f]">Markup stage</a>
+          <a href="#autopilot" class="hover:text-[#1d1d1f]">Autopilot</a>
+          <a href="#membership" class="hover:text-[#1d1d1f]">Pricing</a>
+          <button id="footerLoginBtn" type="button" class="hover:text-[#1d1d1f]">Log in</button>
+        </div>
+      </div>
+      <div class="mt-8 pt-6 border-t border-[#eeeeef] text-[12px] text-[#6e6e73] leading-relaxed flex flex-col sm:flex-row justify-between gap-3">
+        <span>&copy; 2026 TrendPilot Research. For educational and analytical research only—not SEBI-registered investment advice.</span>
+        <span>Illustrative sample dataset displayed.</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Auth / Start Free Modal -->
+  <div id="authModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
+    <div class="bg-white rounded-[20px] max-w-md w-full p-6 sm:p-8 shadow-2xl relative">
+      <button id="closeAuthModalBtn" type="button" aria-label="Close modal" class="absolute top-5 right-5 text-[#6e6e73] hover:text-[#1d1d1f] text-[22px] leading-none">&times;</button>
+      <div class="flex items-center gap-2 mb-5">
+        <button id="tabSignupBtn" type="button" class="chip-btn active">Start free</button>
+        <button id="tabLoginBtn" type="button" class="chip-btn">Log in</button>
+      </div>
+      <h3 id="authModalTitle" class="text-[22px] font-semibold text-[#1d1d1f]">Create your free workspace</h3>
+      <p id="authModalSub" class="mt-1.5 text-[14px] text-[#6e6e73]">Save custom screens, track Markup stage changes, and sync your watchlist.</p>
+      <form id="authForm" class="mt-5 space-y-3.5">
+        <div>
+          <label for="authEmail" class="block text-[12px] font-medium text-[#6e6e73] mb-1">Email address</label>
+          <input id="authEmail" type="email" required placeholder="you@example.com" class="w-full border border-[#dedee2] rounded-xl px-4 py-2.5 text-[14px] focus:outline-none focus:border-[#1d1d1f]" />
+        </div>
+        <div>
+          <label for="authPass" class="block text-[12px] font-medium text-[#6e6e73] mb-1">Password</label>
+          <input id="authPass" type="password" required minlength="6" placeholder="••••••••" class="w-full border border-[#dedee2] rounded-xl px-4 py-2.5 text-[14px] focus:outline-none focus:border-[#1d1d1f]" />
+        </div>
+        <button id="authSubmitBtn" type="submit" class="pill-btn w-full py-3 text-[14px] mt-2">Continue</button>
+      </form>
+      <p class="mt-4 text-[12px] text-[#6e6e73] text-center">Interactive preview mode—no external account is created.</p>
+    </div>
+  </div>
+
+  <!-- Market Cycle Theory Guide Modal -->
+  <div id="cycleGuideModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="cycleGuideTitle">
+    <div class="bg-white rounded-[20px] max-w-lg w-full p-6 sm:p-8 shadow-2xl relative">
+      <button id="closeCycleGuideBtn" type="button" aria-label="Close modal" class="absolute top-5 right-5 text-[#6e6e73] hover:text-[#1d1d1f] text-[22px] leading-none">&times;</button>
+      <span class="focus-badge">Framework</span>
+      <h3 id="cycleGuideTitle" class="mt-3 text-[22px] font-semibold text-[#1d1d1f]">Understanding the 4-stage market cycle</h3>
+      <div class="mt-4 space-y-3.5 text-[14px] text-[#6e6e73] leading-relaxed">
+        <p><strong class="text-[#1d1d1f]">01 Accumulation:</strong> After a decline, selling pressure dries up and price builds a sideways base while long-term moving averages flatten.</p>
+        <p><strong class="text-[#28754e]">02 Markup (Our focus):</strong> Price breaks out above the base on expanding volume, forming higher highs and higher lows above rising moving averages.</p>
+        <p><strong class="text-[#1d1d1f]">03 Distribution:</strong> Momentum slows after an extended advance, volatility widens, and rallies meet overhead supply.</p>
+        <p><strong class="text-[#1d1d1f]">04 Markdown:</strong> Price breaks below support and trends lower beneath declining moving averages.</p>
+      </div>
+      <button id="cycleGuideActionBtn" type="button" class="pill-btn w-full py-2.5 mt-6 text-[14px]">Filter Markup stocks</button>
+    </div>
+  </div>
+
+  <!-- Watchlist Drawer -->
+  <div id="watchlistDrawer" class="drawer-backdrop" role="dialog" aria-modal="true" aria-label="Personal Watchlist">
+    <div class="bg-white w-full max-w-md h-full p-6 flex flex-col justify-between shadow-2xl overflow-y-auto">
+      <div>
+        <div class="flex items-center justify-between pb-4 border-b border-[#eeeeef]">
+          <div>
+            <h3 class="text-[19px] font-semibold text-[#1d1d1f]">Your Watchlist</h3>
+            <p class="text-[13px] text-[#6e6e73]">Saved setups from your research</p>
+          </div>
+          <button id="closeWatchlistBtn" type="button" aria-label="Close watchlist" class="text-[#6e6e73] hover:text-[#1d1d1f] text-[24px] leading-none">&times;</button>
+        </div>
+        <div id="watchlistItemsContainer" class="mt-4 space-y-3"></div>
+      </div>
+      <div class="pt-4 border-t border-[#eeeeef] flex items-center justify-between">
+        <button id="clearWatchlistBtn" type="button" class="text-[13px] text-[#6e6e73] hover:text-[#b42318]">Clear all</button>
+        <button id="doneWatchlistBtn" type="button" class="pill-btn px-5 py-2 text-[13px]">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      // Illustrative NIFTY 500 sample dataset for swing-trading research workflow
+      let STOCKS = [
+        {
+          id: "SUNPHARMA",
+          ticker: "SUNPHARMA",
+          name: "Sun Pharmaceutical Ind.",
+          sector: "Healthcare",
+          stage: "Markup",
+          price: 1842.60,
+          changePct: 1.84,
+          rs: 89,
+          rsi: 64,
+          relVol: 1.9,
+          dma50Pct: 6.4,
+          near52W: true,
+          breakout: true,
+          support: 1765,
+          resistance: 1850,
+          pattern: "Ascending Triangle",
+          patternDetail: "Higher lows tightening beneath ₹1,850 supply with expanding volume on up days.",
+          patternScore: "Strong · 88/100",
+          aiHeadline: "Constructive Markup trend pressing against resistance",
+          aiSummary: "Price is holding cleanly above a rising 50-day average with steady institutional accumulation. A decisive close above ₹1,850 on >1.5× volume confirms continuation.",
+          shape: [18, 22, 20, 26, 30, 28, 35, 38, 36, 44, 48, 46, 55, 58, 57, 66, 70, 69, 78, 84]
+        },
+        {
+          id: "TRENT",
+          ticker: "TRENT",
+          name: "Trent Limited",
+          sector: "Consumer Services",
+          stage: "Markup",
+          price: 6915.40,
+          changePct: 2.35,
+          rs: 94,
+          rsi: 68,
+          relVol: 2.1,
+          dma50Pct: 9.2,
+          near52W: true,
+          breakout: true,
+          support: 6540,
+          resistance: 6950,
+          pattern: "Cup and Handle",
+          patternDetail: "Rounded 9-week consolidation followed by a shallow 4% handle with dry volume before today's surge.",
+          patternScore: "High · 92/100",
+          aiHeadline: "Leading relative strength clearing shallow handle",
+          aiSummary: "Sustained Stage 2 Markup leadership in Consumer Services. Relative volume at 2.1× average confirms active demand as price approaches fresh highs.",
+          shape: [68, 56, 44, 34, 28, 26, 28, 34, 42, 52, 62, 70, 74, 72, 68, 66, 70, 76, 84, 92]
+        },
+        {
+          id: "CUMMINSIND",
+          ticker: "CUMMINSIND",
+          name: "Cummins India Ltd.",
+          sector: "Capital Goods",
+          stage: "Markup",
+          price: 3748.20,
+          changePct: 1.42,
+          rs: 84,
+          rsi: 61,
+          relVol: 1.7,
+          dma50Pct: 5.1,
+          near52W: true,
+          breakout: true,
+          support: 3580,
+          resistance: 3760,
+          pattern: "Ascending Base",
+          patternDetail: "Three consecutive higher pullbacks staying within 7% depth, signaling controlled accumulation.",
+          patternScore: "Strong · 85/100",
+          aiHeadline: "Orderly ascending base inside Capital Goods leadership",
+          aiSummary: "Each shallow pullback has found buyers near the rising 20-day and 50-day averages. RSI at 61 leaves ample room before overbought territory.",
+          shape: [24, 32, 40, 35, 33, 44, 54, 48, 46, 58, 66, 61, 59, 69, 76, 72, 75, 80, 84, 88]
+        },
+        {
+          id: "CIPLA",
+          ticker: "CIPLA",
+          name: "Cipla Limited",
+          sector: "Healthcare",
+          stage: "Markup",
+          price: 1586.80,
+          changePct: 0.94,
+          rs: 81,
+          rsi: 59,
+          relVol: 1.6,
+          dma50Pct: 4.3,
+          near52W: false,
+          breakout: true,
+          support: 1520,
+          resistance: 1595,
+          pattern: "Range Breakout",
+          patternDetail: "Six-week tight horizontal range between ₹1,515 and ₹1,580 resolving higher on 1.6× volume.",
+          patternScore: "Solid · 82/100",
+          aiHeadline: "Tight range expansion with sector tailwinds",
+          aiSummary: "Healthcare breadth remains above 90%, supporting Cipla's steady Markup climb. Tight daily ranges keep risk definition clear below ₹1,520.",
+          shape: [36, 40, 44, 46, 45, 47, 46, 48, 47, 49, 48, 50, 51, 50, 52, 54, 58, 64, 70, 76]
+        },
+        {
+          id: "ICICIBANK",
+          ticker: "ICICIBANK",
+          name: "ICICI Bank Limited",
+          sector: "Financials",
+          stage: "Markup",
+          price: 1276.40,
+          changePct: 0.77,
+          rs: 76,
+          rsi: 57,
+          relVol: 1.3,
+          dma50Pct: 3.2,
+          near52W: true,
+          breakout: false,
+          support: 1235,
+          resistance: 1288,
+          pattern: "Ascending Triangle",
+          patternDetail: "Higher lows stepping up against ₹1,288 resistance with steady institutional volume.",
+          patternScore: "Solid · 80/100",
+          aiHeadline: "Steady large-cap Markup structure nearing pivot",
+          aiSummary: "Constructive higher-low sequence above the 50-DMA. Watch for volume expanding past 1.5× average on a push through ₹1,288.",
+          shape: [30, 34, 38, 35, 42, 46, 44, 50, 54, 51, 58, 62, 60, 65, 68, 66, 70, 73, 75, 78]
+        },
+        {
+          id: "ABB",
+          ticker: "ABB",
+          name: "ABB India Limited",
+          sector: "Capital Goods",
+          stage: "Markup",
+          price: 7824.50,
+          changePct: 1.15,
+          rs: 79,
+          rsi: 62,
+          relVol: 1.5,
+          dma50Pct: 4.8,
+          near52W: false,
+          breakout: false,
+          support: 7490,
+          resistance: 7910,
+          pattern: "Volatility Contraction",
+          patternDetail: "Pullback depths narrowed from 14% to 7% to 3.5% over eight weeks.",
+          patternScore: "Strong · 84/100",
+          aiHeadline: "Tightening volatility contraction in Markup stage",
+          aiSummary: "Supply appears absorbed after three progressively tighter contractions. Above-average volume on a close past ₹7,910 would mark a clean swing trigger.",
+          shape: [58, 42, 50, 62, 52, 56, 66, 58, 62, 68, 64, 67, 70, 68, 71, 72, 73, 76, 79, 82]
+        },
+        {
+          id: "PERSISTENT",
+          ticker: "PERSISTENT",
+          name: "Persistent Systems Ltd.",
+          sector: "Information Technology",
+          stage: "Accumulation",
+          price: 5210.00,
+          changePct: 0.65,
+          rs: 71,
+          rsi: 53,
+          relVol: 1.2,
+          dma50Pct: 1.4,
+          near52W: false,
+          breakout: false,
+          support: 4920,
+          resistance: 5340,
+          pattern: "Double Bottom",
+          patternDetail: "Two tests of the ₹4,920 demand zone with higher RSI on the second low.",
+          patternScore: "Developing · 74/100",
+          aiHeadline: "Early Accumulation base forming above ₹4,920 support",
+          aiSummary: "Price is stabilizing after a multi-month correction and reclaiming its 50-DMA. Needs a decisive push through ₹5,340 to transition into Stage 2 Markup.",
+          shape: [66, 52, 36, 24, 34, 46, 54, 48, 38, 28, 26, 36, 44, 50, 54, 58, 60, 63, 66, 69]
+        },
+        {
+          id: "LUPIN",
+          ticker: "LUPIN",
+          name: "Lupin Limited",
+          sector: "Healthcare",
+          stage: "Accumulation",
+          price: 2048.30,
+          changePct: 0.48,
+          rs: 69,
+          rsi: 51,
+          relVol: 1.1,
+          dma50Pct: 0.8,
+          near52W: false,
+          breakout: false,
+          support: 1960,
+          resistance: 2110,
+          pattern: "Flat Base",
+          patternDetail: "Sideways 7-week base absorbing prior gains within a narrow 7% band.",
+          patternScore: "Developing · 73/100",
+          aiHeadline: "Quiet sideways base waiting for volume trigger",
+          aiSummary: "Volatility has dried up near the 50-DMA. Keep on watch for a high-volume move above ₹2,110 to enter Markup.",
+          shape: [50, 46, 44, 48, 45, 47, 46, 44, 47, 48, 46, 49, 48, 50, 49, 51, 50, 52, 53, 55]
+        },
+        {
+          id: "INFY",
+          ticker: "INFY",
+          name: "Infosys Limited",
+          sector: "Information Technology",
+          stage: "Distribution",
+          price: 1794.20,
+          changePct: -0.85,
+          rs: 48,
+          rsi: 44,
+          relVol: 1.4,
+          dma50Pct: -2.1,
+          near52W: false,
+          breakout: false,
+          support: 1750,
+          resistance: 1890,
+          pattern: "Rounding Top",
+          patternDetail: "Failed follow-through above ₹1,890 followed by heavier volume on down sessions.",
+          patternScore: "Caution · 42/100",
+          aiHeadline: "Momentum fading beneath flattening 50-day average",
+          aiSummary: "Relative strength has slipped below 50 as rallies stall near prior highs. Better avoided for long swing setups until a fresh base forms.",
+          shape: [54, 62, 70, 76, 80, 82, 80, 78, 74, 76, 70, 66, 68, 62, 58, 60, 54, 50, 48, 45]
+        },
+        {
+          id: "WIPRO",
+          ticker: "WIPRO",
+          name: "Wipro Limited",
+          sector: "Information Technology",
+          stage: "Markdown",
+          price: 512.80,
+          changePct: -1.62,
+          rs: 32,
+          rsi: 36,
+          relVol: 1.5,
+          dma50Pct: -6.8,
+          near52W: false,
+          breakout: false,
+          support: 495,
+          resistance: 548,
+          pattern: "Lower-High Downtrend",
+          patternDetail: "Consistent lower highs beneath declining 20-DMA and 50-DMA.",
+          patternScore: "Weak · 28/100",
+          aiHeadline: "Stage 4 Markdown with persistent overhead supply",
+          aiSummary: "Trading well below its 50-day average with weak relative strength. No constructive long swing structure present.",
+          shape: [84, 80, 76, 78, 72, 66, 68, 62, 56, 58, 52, 48, 50, 44, 40, 42, 36, 32, 28, 24]
+        }
+      ];
+
+      const SECTOR_BREADTH = [
+        { name: "Healthcare", pct: 93, color: "#28754e" },
+        { name: "Capital Goods", pct: 82, color: "#28754e" },
+        { name: "Consumer Services", pct: 74, color: "#28754e" },
+        { name: "Financials", pct: 61, color: "#52525b" },
+        { name: "Information Technology", pct: 46, color: "#9a6700" }
+      ];
+
+      const PORTFOLIO_PROFILES = {
+        balanced: {
+          vol: "14.2%",
+          cap: "30%",
+          cash: "15%",
+          slices: [
+            { label: "Healthcare", pct: 28, color: "#28754e" },
+            { label: "Capital Goods", pct: 24, color: "#1d1d1f" },
+            { label: "Consumer Services", pct: 18, color: "#6e6e73" },
+            { label: "Financials", pct: 15, color: "#a1a1aa" },
+            { label: "Cash Buffer", pct: 15, color: "#dedee2" }
+          ]
+        },
+        momentum: {
+          vol: "18.6%",
+          cap: "35%",
+          cash: "8%",
+          slices: [
+            { label: "Consumer Services", pct: 34, color: "#28754e" },
+            { label: "Healthcare", pct: 30, color: "#1d1d1f" },
+            { label: "Capital Goods", pct: 20, color: "#6e6e73" },
+            { label: "Financials", pct: 8, color: "#a1a1aa" },
+            { label: "Cash Buffer", pct: 8, color: "#dedee2" }
+          ]
+        },
+        defensive: {
+          vol: "10.8%",
+          cap: "25%",
+          cash: "28%",
+          slices: [
+            { label: "Healthcare", pct: 25, color: "#28754e" },
+            { label: "Financials", pct: 22, color: "#1d1d1f" },
+            { label: "Capital Goods", pct: 15, color: "#6e6e73" },
+            { label: "Consumer Services", pct: 10, color: "#a1a1aa" },
+            { label: "Cash Buffer", pct: 28, color: "#dedee2" }
+          ]
+        }
+      };
+
+      // State
+      let watchlist = ["SUNPHARMA", "TRENT"];
+      try {
+        const saved = localStorage.getItem("trendpilot_watchlist");
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed)) watchlist = parsed;
+        }
+      } catch (e) {}
+
+      let selectedAnalyzerId = "ICICIBANK";
+      let selectedTimeframe = "6M";
+      let showPatterns = true;
+      let showLevels = true;
+      let showDma = true;
+
+      let activeCycleStage = "Markup";
+      let activeBreakoutFilter = "all";
+      let selectedBreakoutId = "TRENT";
+      let billingMode = "monthly";
+
+      // Utilities
+      function saveWatchlist() {
+        try {
+          localStorage.setItem("trendpilot_watchlist", JSON.stringify(watchlist));
+        } catch (e) {}
+      }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById("toast");
+        el.textContent = msg;
+        el.classList.add("show");
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+      }
+
+      function stagePillHtml(stage) {
+        if (stage === "Markup") {
+          return '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#e9f4ee] text-[#28754e]">Markup</span>';
+        }
+        if (stage === "Accumulation") {
+          return '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#f5f5f7] text-[#1d1d1f]">Accumulation</span>';
+        }
+        if (stage === "Distribution") {
+          return '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#fef6e4] text-[#9a6700]">Distribution</span>';
+        }
+        return '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#fdecec] text-[#b42318]">Markdown</span>';
+      }
+
+      function toggleWatchlistItem(id) {
+        const idx = watchlist.indexOf(id);
+        if (idx >= 0) {
+          watchlist.splice(idx, 1);
+          showToast(`Removed ${id} from watchlist`);
+        } else {
+          watchlist.push(id);
+          showToast(`Saved ${id} to watchlist`);
+        }
+        saveWatchlist();
+        updateWatchlistBadges();
+        renderWatchlistDrawer();
+        runAutopilot();
+        renderMarkupGrid();
+        renderCustomScreens();
+        renderAnalyzer();
+      }
+
+      function updateWatchlistBadges() {
+        document.getElementById("watchlistCountBadge").textContent = String(watchlist.length);
+        document.getElementById("watchlistCountMobile").textContent = String(watchlist.length);
+      }
+
+      function focusStockInAnalyzer(id) {
+        selectedAnalyzerId = id;
+        renderAnalyzer();
+        document.getElementById("chart-analyzer").scrollIntoView({ behavior: "smooth" });
+      }
+
+      // 1. Autopilot Natural-Language Parser & Renderer
+      function parseAutopilotQuery(q) {
+        const text = q.toLowerCase();
+        const rules = [];
+        let stage = null;
+        if (text.includes("markup")) { stage = "Markup"; rules.push("Stage: Markup"); }
+        else if (text.includes("accumulation") || text.includes("base")) { stage = "Accumulation"; rules.push("Stage: Accumulation"); }
+        else if (text.includes("distribution")) { stage = "Distribution"; rules.push("Stage: Distribution"); }
+        else if (text.includes("markdown")) { stage = "Markdown"; rules.push("Stage: Markdown"); }
+
+        let sector = null;
+        if (text.includes("healthcare") || text.includes("pharma")) { sector = "Healthcare"; rules.push("Sector: Healthcare"); }
+        else if (text.includes("capital goods")) { sector = "Capital Goods"; rules.push("Sector: Capital Goods"); }
+        else if (text.includes("consumer")) { sector = "Consumer Services"; rules.push("Sector: Consumer Services"); }
+        else if (text.includes("it") || text.includes("technology")) { sector = "Information Technology"; rules.push("Sector: IT"); }
+        else if (text.includes("bank") || text.includes("financial")) { sector = "Financials"; rules.push("Sector: Financials"); }
+
+        let rsiMin = 0, rsiMax = 100;
+        const rsiRange = text.match(/rsi\s*(?:between\s*)?(\d+)\s*(?:and|to|-)\s*(\d+)/);
+        if (rsiRange) {
+          rsiMin = Number(rsiRange[1]);
+          rsiMax = Number(rsiRange[2]);
+          rules.push(`RSI: ${rsiMin}–${rsiMax}`);
+        }
+
+        let minVol = 0;
+        const volMatch = text.match(/(\d+(?:\.\d+)?)\s*x/);
+        if (volMatch) {
+          minVol = Number(volMatch[1]);
+          rules.push(`Rel Vol ≥ ${minVol}×`);
+        }
+
+        let minRs = 0;
+        const rsMatch = text.match(/(?:relative strength|rs)\s*(?:above|over|>|>=)\s*(\d+)/);
+        if (rsMatch) {
+          minRs = Number(rsMatch[1]);
+          rules.push(`RS ≥ ${minRs}`);
+        }
+
+        let onlyBreakouts = text.includes("breakout");
+        if (onlyBreakouts) rules.push("Signal: Breakout");
+
+        let above50 = text.includes("50 dma") || text.includes("50-dma");
+        if (above50) rules.push("Price > 50-DMA");
+
+        if (rules.length === 0) {
+          rules.push("Universe: NIFTY 500", "Sort: Relative Strength ↓");
+        } else {
+          rules.unshift("Universe: NIFTY 500");
+        }
+
+        const filtered = STOCKS.filter((s) => {
+          if (stage && s.stage !== stage) return false;
+          if (sector && s.sector !== sector) return false;
+          if (s.rsi < rsiMin || s.rsi > rsiMax) return false;
+          if (s.relVol < minVol) return false;
+          if (s.rs < minRs) return false;
+          if (onlyBreakouts && !s.breakout) return false;
+          if (above50 && s.dma50Pct <= 0) return false;
+          return true;
+        }).sort((a, b) => b.rs - a.rs);
+
+        return { rules, results: filtered };
+      }
+
+      function runAutopilot() {
+        const input = document.getElementById("autopilotInput");
+        const { rules, results } = parseAutopilotQuery(input.value);
+
+        const rulesEl = document.getElementById("autopilotRules");
+        rulesEl.innerHTML = rules
+          .map((r) => `<span class="px-2.5 py-1 rounded-full bg-white border border-[#dedee2] text-[#1d1d1f] font-medium">${r}</span>`)
+          .join("");
+
+        document.getElementById("autopilotMatchCount").textContent =
+          `${results.length} matching ${results.length === 1 ? "stock" : "stocks"}`;
+
+        const tbody = document.getElementById("autopilotTableBody");
+        if (results.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="7" class="py-8 px-4 text-center text-[#6e6e73]">No sample stocks match all criteria. Try widening RSI or volume thresholds.</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = results
+          .map((s) => {
+            const saved = watchlist.includes(s.id);
+            const chgColor = s.changePct >= 0 ? "text-[#28754e]" : "text-[#b42318]";
+            const sign = s.changePct >= 0 ? "+" : "";
+            return `
+              <tr class="hover:bg-[#f5f5f7]/70 transition-colors">
+                <td class="py-3.5 px-4">
+                  <button type="button" class="analyze-link text-left group" data-id="${s.id}">
+                    <div class="font-semibold text-[#1d1d1f] group-hover:underline">${s.ticker}</div>
+                    <div class="text-[12px] text-[#6e6e73]">${s.sector}</div>
+                  </button>
+                </td>
+                <td class="py-3.5 px-3">${stagePillHtml(s.stage)}</td>
+                <td class="py-3.5 px-3 text-right font-mono">
+                  <div class="font-medium text-[#1d1d1f]">${s.price.toLocaleString("en-IN", { minimumFractionDigits: 2 })}</div>
+                  <div class="text-[12px] ${chgColor}">${sign}${s.changePct.toFixed(2)}%</div>
+                </td>
+                <td class="py-3.5 px-3 text-right font-semibold text-[#1d1d1f]">${s.rs}</td>
+                <td class="py-3.5 px-3 text-right text-[#1d1d1f]">${s.rsi}</td>
+                <td class="py-3.5 px-3 text-right font-medium ${s.relVol >= 1.5 ? "text-[#28754e]" : "text-[#6e6e73]"}">${s.relVol.toFixed(1)}&times;</td>
+                <td class="py-3.5 px-4 text-right whitespace-nowrap">
+                  <button type="button" class="analyze-link text-[12px] font-medium text-[#1d1d1f] hover:underline mr-3" data-id="${s.id}">Chart &rarr;</button>
+                  <button type="button" class="star-btn text-[13px] px-2.5 py-1 rounded-full border ${saved ? "bg-[#1d1d1f] text-white border-[#1d1d1f]" : "bg-white text-[#6e6e73] border-[#dedee2] hover:border-[#1d1d1f]"}" data-id="${s.id}">
+                    ${saved ? "Saved" : "+ Save"}
+                  </button>
+                </td>
+              </tr>
+            `;
+          })
+          .join("");
+      }
+
+      // 2. AI Chart Analyzer Renderer
+      function generateOhlcSeries(stock, tf) {
+        const counts = { "3M": 26, "6M": 42, "1Y": 56, "2Y": 64, "All": 72 };
+        const n = counts[tf] || 42;
+        const base = stock.shape;
+        const series = [];
+        const targetClose = stock.price;
+        const lastNorm = base[base.length - 1];
+        const minNorm = Math.min(...base);
+        const span = Math.max(10, lastNorm - minNorm + 14);
+        const priceRange = targetClose * 0.24;
+
+        for (let i = 0; i < n; i++) {
+          const t = (i / (n - 1)) * (base.length - 1);
+          const idx = Math.floor(t);
+          const frac = t - idx;
+          const v0 = base[idx];
+          const v1 = base[Math.min(base.length - 1, idx + 1)];
+          const interp = v0 + (v1 - v0) * frac;
+          const wobble = Math.sin(i * 1.7 + stock.rs) * 1.6;
+          const close = targetClose - ((lastNorm - (interp + wobble)) / span) * priceRange;
+          const prevClose = i === 0 ? close * 0.994 : series[i - 1].c;
+          const open = prevClose + Math.cos(i * 1.3) * (targetClose * 0.004);
+          const high = Math.max(open, close) + Math.abs(Math.sin(i * 2.1)) * (targetClose * 0.009);
+          const low = Math.min(open, close) - Math.abs(Math.cos(i * 1.9)) * (targetClose * 0.008);
+          const vol = Number((0.45 + Math.abs(Math.sin(i * 0.8 + stock.rsi)) * 0.85 + (i > n - 4 ? 0.35 : 0)).toFixed(2));
+          series.push({ o: open, h: high, l: low, c: close, v: vol });
+        }
+        // Anchor final bar to stock's exact price
+        const last = series[series.length - 1];
+        const diff = targetClose - last.c;
+        last.o += diff; last.h += diff; last.l += diff; last.c = targetClose;
+        return series;
+      }
+
+      function updateOhlcReadout(bar, prevClose) {
+        const pct = prevClose ? ((bar.c - prevClose) / prevClose) * 100 : 0;
+        const sign = pct >= 0 ? "+" : "";
+        const color = pct >= 0 ? "text-[#28754e]" : "text-[#b42318]";
+        document.getElementById("chartOhlcReadout").innerHTML = `
+          <span><span class="text-[#6e6e73]">O</span> ${bar.o.toFixed(2)}</span>
+          <span><span class="text-[#6e6e73]">H</span> ${bar.h.toFixed(2)}</span>
+          <span><span class="text-[#6e6e73]">L</span> ${bar.l.toFixed(2)}</span>
+          <span><span class="text-[#6e6e73]">C</span> ${bar.c.toFixed(2)}</span>
+          <span class="${color} font-semibold">${sign}${pct.toFixed(2)}%</span>
+          <span><span class="text-[#6e6e73]">Vol</span> ${bar.v.toFixed(2)} Cr</span>
+        `;
+      }
+
+      function renderAnalyzer() {
+        const stock = STOCKS.find((s) => s.id === selectedAnalyzerId) || STOCKS[0];
+
+        // Render quick stock pills
+        const pillsEl = document.getElementById("analyzerStockPills");
+        const featured = ["ICICIBANK", "TRENT", "SUNPHARMA", "CUMMINSIND", "PERSISTENT"];
+        if (!featured.includes(stock.id)) featured.unshift(stock.id);
+        pillsEl.innerHTML = featured.slice(0, 5).map((id) => {
+          const active = id === stock.id ? "active" : "";
+          return `<button type="button" class="chip-btn analyzer-pick-btn ${active}" data-id="${id}">${id}</button>`;
+        }).join("");
+
+        document.getElementById("chartTicker").textContent = stock.ticker;
+        const badge = document.getElementById("chartStageBadge");
+        badge.textContent = stock.stage;
+        badge.style.background = stock.stage === "Markup" ? "#28754e" : stock.stage === "Markdown" ? "#b42318" : "#1d1d1f";
+        document.getElementById("chartCompanyMeta").textContent = `${stock.name} · ${stock.sector} · RS ${stock.rs} · RSI ${stock.rsi}`;
+
+        const saved = watchlist.includes(stock.id);
+        document.getElementById("chartWatchlistBtn").textContent = saved ? "✓ Saved in watchlist" : "+ Add to watchlist";
+
+        // AI card & Pattern card
+        document.getElementById("aiBiasTag").textContent =
+          stock.stage === "Markup" ? "Constructive" : stock.stage === "Accumulation" ? "Developing" : "Cautious";
+        document.getElementById("aiBiasTag").style.background =
+          stock.stage === "Markup" ? "#28754e" : stock.stage === "Accumulation" ? "#52525b" : "#9a6700";
+        document.getElementById("aiHeadline").textContent = stock.aiHeadline;
+        document.getElementById("aiSummary").textContent = stock.aiSummary;
+        document.getElementById("aiSupport").textContent = `₹${stock.support.toLocaleString("en-IN")}`;
+        document.getElementById("aiResistance").textContent = `₹${stock.resistance.toLocaleString("en-IN")}`;
+        document.getElementById("patternName").textContent = stock.pattern;
+        document.getElementById("patternDetail").textContent = stock.patternDetail;
+        document.getElementById("patternScore").textContent = stock.patternScore;
+
+        // Build SVG
+        const series = generateOhlcSeries(stock, selectedTimeframe);
+        updateOhlcReadout(series[series.length - 1], series[series.length - 2].c);
+
+        const W = 720, H = 320, padL = 12, padR = 56, padT = 18, padB = 54;
+        const plotW = W - padL - padR;
+        const plotH = H - padT - padB;
+        const minP = Math.min(...series.map((d) => d.l)) * 0.992;
+        const maxP = Math.max(...series.map((d) => d.h)) * 1.008;
+        const maxV = Math.max(...series.map((d) => d.v));
+
+        const xAt = (i) => padL + (i / (series.length - 1)) * plotW;
+        const yAt = (p) => padT + ((maxP - p) / (maxP - minP)) * plotH;
+
+        let svg = "";
+        // Horizontal grid lines + price axis labels
+        for (let g = 0; g <= 4; g++) {
+          const val = minP + ((maxP - minP) * g) / 4;
+          const y = yAt(val);
+          svg += `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="#eeeeef" stroke-width="1" />`;
+          svg += `<text x="${W - padR + 8}" y="${(y + 4).toFixed(1)}" font-size="11" fill="#6e6e73" font-family="ui-monospace, monospace">${val.toFixed(0)}</text>`;
+        }
+
+        // Volume bars
+        const barW = Math.max(4, Math.min(10, (plotW / series.length) * 0.58));
+        series.forEach((d, i) => {
+          const x = xAt(i);
+          const vh = (d.v / maxV) * 38;
+          const vy = H - 8 - vh;
+          const fill = d.c >= d.o ? "rgba(40, 117, 78, 0.22)" : "rgba(180, 35, 24, 0.18)";
+          svg += `<rect x="${(x - barW / 2).toFixed(1)}" y="${vy.toFixed(1)}" width="${barW.toFixed(1)}" height="${vh.toFixed(1)}" rx="1.5" fill="${fill}" />`;
+        });
+
+        // 50-DMA smooth curve
+        if (showDma) {
+          const dmaPts = series.map((d, i) => {
+            const slice = series.slice(Math.max(0, i - 9), i + 1);
+            const avg = slice.reduce((acc, item) => acc + item.c, 0) / slice.length;
+            const offset = stock.dma50Pct >= 0 ? 0.988 : 1.014;
+            return `${xAt(i).toFixed(1)},${yAt(avg * offset).toFixed(1)}`;
+          }).join(" ");
+          svg += `<polyline points="${dmaPts}" fill="none" stroke="#6e6e73" stroke-width="1.6" stroke-dasharray="4 4" />`;
+        }
+
+        // Support & Resistance / Trendlines
+        if (showLevels) {
+          const resY = yAt(Math.min(maxP * 0.996, Math.max(minP * 1.01, stock.resistance)));
+          const supY = yAt(Math.max(minP * 1.005, Math.min(maxP * 0.99, stock.support)));
+          svg += `<line x1="${padL}" y1="${resY.toFixed(1)}" x2="${W - padR}" y2="${resY.toFixed(1)}" stroke="#28754e" stroke-width="1.3" stroke-dasharray="6 4" />`;
+          svg += `<text x="${padL + 6}" y="${(resY - 5).toFixed(1)}" font-size="11" font-weight="600" fill="#28754e">Resistance ₹${stock.resistance}</text>`;
+          svg += `<line x1="${padL}" y1="${supY.toFixed(1)}" x2="${W - padR}" y2="${supY.toFixed(1)}" stroke="#1d1d1f" stroke-opacity="0.35" stroke-width="1.2" stroke-dasharray="4 4" />`;
+          svg += `<text x="${padL + 6}" y="${(supY + 13).toFixed(1)}" font-size="11" fill="#6e6e73">Support ₹${stock.support}</text>`;
+        }
+
+        // Pattern overlay (ascending triangle / channel shading)
+        if (showPatterns) {
+          const startIdx = Math.floor(series.length * 0.35);
+          const x1 = xAt(startIdx);
+          const x2 = xAt(series.length - 1);
+          const topY = yAt(Math.max(...series.slice(startIdx).map((d) => d.h)));
+          const botY1 = yAt(series[startIdx].l);
+          const botY2 = yAt(series[series.length - 3].l);
+          svg += `<polygon points="${x1.toFixed(1)},${topY.toFixed(1)} ${x2.toFixed(1)},${topY.toFixed(1)} ${x2.toFixed(1)},${botY2.toFixed(1)} ${x1.toFixed(1)},${botY1.toFixed(1)}" fill="rgba(40, 117, 78, 0.08)" />`;
+          svg += `<line x1="${x1.toFixed(1)}" y1="${botY1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${botY2.toFixed(1)}" stroke="#28754e" stroke-width="1.8" />`;
+        }
+
+        // Candlesticks
+        series.forEach((d, i) => {
+          const x = xAt(i);
+          const up = d.c >= d.o;
+          const color = up ? "#28754e" : "#b42318";
+          const yH = yAt(d.h), yL = yAt(d.l);
+          const yTop = yAt(Math.max(d.o, d.c));
+          const yBot = yAt(Math.min(d.o, d.c));
+          const bodyH = Math.max(2, yBot - yTop);
+          svg += `<line x1="${x.toFixed(1)}" y1="${yH.toFixed(1)}" x2="${x.toFixed(1)}" y2="${yL.toFixed(1)}" stroke="${color}" stroke-width="1.3" />`;
+          svg += `<rect x="${(x - barW / 2).toFixed(1)}" y="${yTop.toFixed(1)}" width="${barW.toFixed(1)}" height="${bodyH.toFixed(1)}" rx="1" fill="${color}" />`;
+          // Invisible hover hit strip
+          const stepW = plotW / series.length;
+          svg += `<rect class="chart-hit-bar" data-idx="${i}" x="${(x - stepW / 2).toFixed(1)}" y="${padT}" width="${stepW.toFixed(1)}" height="${plotH + 38}" fill="transparent" style="cursor:crosshair" />`;
+        });
+
+        const svgEl = document.getElementById("analyzerSvg");
+        svgEl.innerHTML = svg;
+
+        // Attach hover listeners on hit bars
+        svgEl.querySelectorAll(".chart-hit-bar").forEach((rect) => {
+          rect.addEventListener("mouseenter", () => {
+            const idx = Number(rect.getAttribute("data-idx"));
+            updateOhlcReadout(series[idx], idx > 0 ? series[idx - 1].c : series[idx].o);
+          });
+        });
+      }
+
+      // 3. Markup Section (#markup) Stage Cards & Shortlist Grid
+      function renderMarkupGrid() {
+        const sector = document.getElementById("markupSectorFilter").value;
+        const filtered = STOCKS.filter((s) => {
+          if (activeCycleStage !== "All" && s.stage !== activeCycleStage) return false;
+          if (sector !== "All" && s.sector !== sector) return false;
+          return true;
+        });
+
+        const titleEl = document.getElementById("markupShortlistTitle");
+        titleEl.textContent = activeCycleStage === "All" ? "All market-cycle stages" : `${activeCycleStage} stage shortlist`;
+
+        const showAllBtn = document.getElementById("markupShowAllStagesBtn");
+        showAllBtn.classList.toggle("active", activeCycleStage === "All");
+
+        const grid = document.getElementById("markupCardsGrid");
+        if (filtered.length === 0) {
+          grid.innerHTML = `<div class="col-span-full surface-card p-8 text-center text-[#6e6e73]">No sample stocks in ${activeCycleStage} for ${sector}. Try selecting "All sectors" or another stage.</div>`;
+          return;
+        }
+
+        grid.innerHTML = filtered.map((s) => {
+          const saved = watchlist.includes(s.id);
+          const spark = buildMiniSparkline(s.shape, s.stage === "Markup" ? "#28754e" : s.stage === "Markdown" ? "#b42318" : "#1d1d1f");
+          return `
+            <div class="bg-white border border-[#dedee2] rounded-[18px] p-5 flex flex-col justify-between hover:border-[#1d1d1f] transition-colors">
+              <div>
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <div class="font-semibold text-[16px] text-[#1d1d1f]">${s.ticker}</div>
+                    <div class="text-[12px] text-[#6e6e73]">${s.sector}</div>
+                  </div>
+                  ${stagePillHtml(s.stage)}
+                </div>
+
+                <div class="mt-4 flex items-end justify-between gap-3">
+                  <div>
+                    <div class="text-[20px] font-semibold font-mono text-[#1d1d1f]">&#8377;${s.price.toLocaleString("en-IN", { minimumFractionDigits: 2 })}</div>
+                    <div class="text-[12px] ${s.changePct >= 0 ? "text-[#28754e]" : "text-[#b42318]"} font-medium">
+                      ${s.changePct >= 0 ? "+" : ""}${s.changePct.toFixed(2)}% &middot; ${s.dma50Pct >= 0 ? "+" : ""}${s.dma50Pct}% vs 50-DMA
+                    </div>
+                  </div>
+                  <div class="w-24 h-10 shrink-0">${spark}</div>
+                </div>
+
+                <div class="mt-4 pt-3 border-t border-[#eeeeef] grid grid-cols-3 gap-2 text-[12px]">
+                  <div><span class="text-[#6e6e73]">RS</span> <strong class="text-[#1d1d1f] ml-1">${s.rs}</strong></div>
+                  <div><span class="text-[#6e6e73]">RSI</span> <strong class="text-[#1d1d1f] ml-1">${s.rsi}</strong></div>
+                  <div><span class="text-[#6e6e73]">Vol</span> <strong class="text-[#1d1d1f] ml-1">${s.relVol}&times;</strong></div>
+                </div>
+              </div>
+
+              <div class="mt-4 flex items-center justify-between gap-2">
+                <button type="button" class="analyze-link text-[13px] font-medium text-[#1d1d1f] hover:underline" data-id="${s.id}">Analyze chart &rarr;</button>
+                <button type="button" class="star-btn text-[12px] px-3 py-1 rounded-full border ${saved ? "bg-[#1d1d1f] text-white border-[#1d1d1f]" : "bg-white text-[#6e6e73] border-[#dedee2]"}" data-id="${s.id}">
+                  ${saved ? "Saved" : "+ Watchlist"}
+                </button>
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      function buildMiniSparkline(arr, stroke) {
+        const min = Math.min(...arr);
+        const max = Math.max(...arr);
+        const rng = Math.max(1, max - min);
+        const pts = arr.map((v, i) => {
+          const x = (i / (arr.length - 1)) * 96;
+          const y = 36 - ((v - min) / rng) * 30;
+          return `${x.toFixed(1)},${y.toFixed(1)}`;
+        }).join(" ");
+        return `<svg viewBox="0 0 96 40" class="w-full h-full"><polyline points="${pts}" fill="none" stroke="${stroke}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>`;
+      }
+
+      // 4. Breakouts Section
+      function renderBreakouts() {
+        const list = STOCKS.filter((s) => {
+          if (!s.breakout) return false;
+          if (activeBreakoutFilter === "vol15" && s.relVol < 1.5) return false;
+          if (activeBreakoutFilter === "high52" && !s.near52W) return false;
+          return true;
+        });
+
+        if (!list.some((s) => s.id === selectedBreakoutId) && list.length > 0) {
+          selectedBreakoutId = list[0].id;
+        }
+
+        const listEl = document.getElementById("breakoutList");
+        listEl.innerHTML = list.map((s) => {
+          const active = s.id === selectedBreakoutId;
+          return `
+            <button type="button" class="breakout-pick-btn w-full text-left p-4 rounded-2xl border transition-all flex items-center justify-between ${active ? "bg-[#f5f5f7] border-[#1d1d1f]" : "bg-white border-[#dedee2] hover:border-[#6e6e73]"}" data-id="${s.id}">
+              <div>
+                <div class="font-semibold text-[15px] text-[#1d1d1f]">${s.ticker} <span class="font-normal text-[#6e6e73] text-[13px]">· ${s.pattern}</span></div>
+                <div class="text-[12px] text-[#6e6e73] mt-0.5">Resistance &#8377;${s.resistance} · RS ${s.rs}</div>
+              </div>
+              <div class="text-right">
+                <div class="text-[14px] font-semibold text-[#28754e]">${s.relVol.toFixed(1)}&times; Vol</div>
+                <div class="text-[12px] text-[#28754e]">+${s.changePct.toFixed(2)}%</div>
+              </div>
+            </button>
+          `;
+        }).join("");
+
+        const activeStock = list.find((s) => s.id === selectedBreakoutId) || STOCKS[1];
+        document.getElementById("breakoutChartTitle").textContent = `${activeStock.ticker} · ${activeStock.pattern}`;
+        document.getElementById("breakoutChartMeta").textContent = `Clearing ₹${activeStock.resistance.toLocaleString("en-IN")} resistance with ${activeStock.relVol.toFixed(1)}× average volume.`;
+        document.getElementById("breakoutVolBadge").textContent = `${activeStock.relVol.toFixed(1)}× Avg Vol`;
+
+        // Draw illustrative breakout SVG
+        const pts = activeStock.shape;
+        const W = 600, H = 250;
+        const min = Math.min(...pts) - 6;
+        const max = Math.max(...pts) + 6;
+        const xAt = (i) => 24 + (i / (pts.length - 1)) * (W - 48);
+        const yAt = (v) => 24 + ((max - v) / (max - min)) * 150;
+        const resVal = pts[pts.length - 4] + 1;
+        const resY = yAt(resVal);
+
+        let svg = "";
+        svg += `<line x1="20" y1="${resY.toFixed(1)}" x2="${W - 20}" y2="${resY.toFixed(1)}" stroke="#28754e" stroke-width="1.5" stroke-dasharray="6 4" />`;
+        svg += `<text x="26" y="${(resY - 7).toFixed(1)}" font-size="11" font-weight="600" fill="#28754e">Resistance ₹${activeStock.resistance}</text>`;
+
+        // Area + Line
+        const polyPts = pts.map((v, i) => `${xAt(i).toFixed(1)},${yAt(v).toFixed(1)}`).join(" ");
+        svg += `<polyline points="${polyPts}" fill="none" stroke="#1d1d1f" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />`;
+
+        // Breakout dot
+        const bx = xAt(pts.length - 1);
+        const by = yAt(pts[pts.length - 1]);
+        svg += `<circle cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" r="6" fill="#28754e" />`;
+        svg += `<circle cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" r="12" fill="rgba(40,117,78,0.18)" />`;
+
+        // Volume bars at bottom
+        pts.forEach((v, i) => {
+          const isSurge = i >= pts.length - 2;
+          const vh = isSurge ? 44 : 14 + ((i * 7) % 18);
+          const vx = xAt(i) - 5;
+          const vy = H - 14 - vh;
+          svg += `<rect x="${vx.toFixed(1)}" y="${vy.toFixed(1)}" width="10" height="${vh}" rx="2" fill="${isSurge ? "#28754e" : "#dedee2"}" />`;
+        });
+        svg += `<text x="24" y="${H - 2}" font-size="10" fill="#6e6e73">Volume surge (${activeStock.relVol.toFixed(1)}× avg) on breakout</text>`;
+
+        document.getElementById("breakoutSvg").innerHTML = svg;
+      }
+
+      // 5. Draw to Scan Interactive Canvas
+      const drawCanvas = document.getElementById("drawCanvas");
+      const ctx = drawCanvas.getContext("2d");
+      let isDrawing = false;
+      let drawnPoints = [];
+
+      const PATTERN_PRESETS = {
+        cup: {
+          label: "Cup and handle",
+          pts: [72, 58, 45, 34, 26, 24, 26, 33, 44, 56, 66, 74, 76, 72, 68, 67, 72, 80, 88, 94]
+        },
+        ascending: {
+          label: "Ascending base",
+          pts: [22, 32, 42, 36, 34, 46, 56, 50, 48, 60, 68, 62, 60, 72, 78, 74, 77, 83, 88, 92]
+        },
+        double: {
+          label: "Double bottom",
+          pts: [70, 54, 38, 24, 34, 48, 56, 48, 36, 26, 25, 36, 46, 54, 60, 66, 70, 74, 78, 84]
+        }
+      };
+
+      function resizeDrawCanvas() {
+        const rect = drawCanvas.getBoundingClientRect();
+        const dpr = window.devicePixelRatio || 1;
+        drawCanvas.width = Math.max(300, Math.floor(rect.width * dpr));
+        drawCanvas.height = Math.max(240, Math.floor(rect.height * dpr));
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        redrawSketch();
+      }
+
+      function redrawSketch() {
+        const rect = drawCanvas.getBoundingClientRect();
+        ctx.clearRect(0, 0, rect.width, rect.height);
+        const hint = document.getElementById("drawHintOverlay");
+        if (drawnPoints.length < 2) {
+          hint.style.display = "flex";
+          return;
+        }
+        hint.style.display = "none";
+        ctx.beginPath();
+        ctx.lineWidth = 3;
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        ctx.strokeStyle = "#1d1d1f";
+        drawnPoints.forEach((p, idx) => {
+          const x = p.x * rect.width;
+          const y = p.y * rect.height;
+          if (idx === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+
+        // Highlight end point
+        const last = drawnPoints[drawnPoints.length - 1];
+        ctx.beginPath();
+        ctx.arc(last.x * rect.width, last.y * rect.height, 5, 0, Math.PI * 2);
+        ctx.fillStyle = "#28754e";
+        ctx.fill();
+      }
+
+      function normalizeArray(arr) {
+        const mean = arr.reduce((a, b) => a + b, 0) / arr.length;
+        const std = Math.sqrt(arr.reduce((a, b) => a + (b - mean) ** 2, 0) / arr.length) || 1;
+        return arr.map((v) => (v - mean) / std);
+      }
+
+      function resampleDrawnTo20(points) {
+        if (points.length < 2) return null;
+        const out = [];
+        for (let i = 0; i < 20; i++) {
+          const t = (i / 19) * (points.length - 1);
+          const idx = Math.floor(t);
+          const frac = t - idx;
+          const y0 = 1 - points[idx].y;
+          const y1 = 1 - points[Math.min(points.length - 1, idx + 1)].y;
+          out.push((y0 + (y1 - y0) * frac) * 100);
+        }
+        return out;
+      }
+
+      function computeShapeMatches(labelText) {
+        const sample = resampleDrawnTo20(drawnPoints);
+        const container = document.getElementById("drawMatchesList");
+        document.getElementById("drawStatusBadge").textContent = labelText;
+
+        if (!sample) {
+          container.innerHTML = `<div class="py-10 text-center text-[14px] text-[#6e6e73]">Sketch a curve on the left or pick a preset pattern to scan matching stocks.</div>`;
+          return;
+        }
+
+        const normUser = normalizeArray(sample);
+        const scored = STOCKS.map((s) => {
+          const normStock = normalizeArray(s.shape);
+          let dot = 0;
+          for (let i = 0; i < 20; i++) dot += normUser[i] * normStock[i];
+          const corr = dot / 20; // -1 to 1
+          const pct = Math.max(42, Math.min(98, Math.round(((corr + 1) / 2) * 100)));
+          return { stock: s, matchPct: pct };
+        }).sort((a, b) => b.matchPct - a.matchPct).slice(0, 4);
+
+        container.innerHTML = scored.map(({ stock: s, matchPct }) => `
+          <div class="p-3.5 rounded-2xl bg-[#f5f5f7] flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <button type="button" class="analyze-link font-semibold text-[15px] text-[#1d1d1f] hover:underline" data-id="${s.id}">${s.ticker}</button>
+                <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#e9f4ee] text-[#28754e]">${matchPct}% match</span>
+              </div>
+              <div class="text-[12px] text-[#6e6e73] mt-0.5 truncate">${s.pattern} · ${s.stage} · RS ${s.rs}</div>
+            </div>
+            <div class="w-20 h-9 shrink-0">${buildMiniSparkline(s.shape, "#28754e")}</div>
+          </div>
+        `).join("");
+      }
+
+      function loadPatternPreset(key) {
+        const preset = PATTERN_PRESETS[key];
+        if (!preset) return;
+        drawnPoints = preset.pts.map((v, i) => ({
+          x: 0.06 + (i / (preset.pts.length - 1)) * 0.88,
+          y: 0.9 - (v / 100) * 0.78
+        }));
+        document.querySelectorAll(".pattern-preset-btn").forEach((b) => {
+          b.classList.toggle("active", b.getAttribute("data-preset") === key);
+        });
+        redrawSketch();
+        computeShapeMatches(preset.label);
+      }
+
+      function getCanvasCoords(ev) {
+        const rect = drawCanvas.getBoundingClientRect();
+        const clientX = ev.touches ? ev.touches[0].clientX : ev.clientX;
+        const clientY = ev.touches ? ev.touches[0].clientY : ev.clientY;
+        return {
+          x: Math.max(0.02, Math.min(0.98, (clientX - rect.left) / rect.width)),
+          y: Math.max(0.04, Math.min(0.96, (clientY - rect.top) / rect.height))
+        };
+      }
+
+      drawCanvas.addEventListener("pointerdown", (e) => {
+        isDrawing = true;
+        drawnPoints = [getCanvasCoords(e)];
+        document.querySelectorAll(".pattern-preset-btn").forEach((b) => b.classList.remove("active"));
+        redrawSketch();
+      });
+
+      drawCanvas.addEventListener("pointermove", (e) => {
+        if (!isDrawing) return;
+        drawnPoints.push(getCanvasCoords(e));
+        redrawSketch();
+      });
+
+      window.addEventListener("pointerup", () => {
+        if (!isDrawing) return;
+        isDrawing = false;
+        if (drawnPoints.length >= 4) {
+          computeShapeMatches("Custom sketch");
+        }
+      });
+
+      // 6. Custom Screens & Sector Breadth
+      function renderCustomScreens() {
+        const stage = document.getElementById("csStage").value;
+        const minRs = Number(document.getElementById("csRs").value);
+        const minVol = Number(document.getElementById("csVol").value);
+        const sector = document.getElementById("csSector").value;
+
+        document.getElementById("csRsValue").textContent = `Above ${minRs}`;
+        document.getElementById("csVolValue").textContent = `Above ${minVol.toFixed(1)}×`;
+
+        const matches = STOCKS.filter((s) => {
+          if (stage !== "Any" && s.stage !== stage) return false;
+          if (s.rs < minRs) return false;
+          if (s.relVol < minVol) return false;
+          if (sector !== "All" && s.sector !== sector) return false;
+          return true;
+        }).sort((a, b) => b.rs - a.rs);
+
+        document.getElementById("csResultCount").textContent = `${matches.length} ${matches.length === 1 ? "stock" : "stocks"} matched`;
+
+        const container = document.getElementById("customScreenResults");
+        if (matches.length === 0) {
+          container.innerHTML = `<div class="py-10 text-center text-[14px] text-[#6e6e73]">No stocks match these exact sliders. Lower Relative Strength or Relative Volume to broaden the shortlist.</div>`;
+          return;
+        }
+
+        container.innerHTML = matches.map((s) => {
+          const saved = watchlist.includes(s.id);
+          return `
+            <div class="py-4 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div class="flex items-center gap-2">
+                  <button type="button" class="analyze-link font-semibold text-[15px] text-[#1d1d1f] hover:underline" data-id="${s.id}">${s.ticker}</button>
+                  ${stagePillHtml(s.stage)}
+                </div>
+                <div class="text-[13px] text-[#6e6e73] mt-0.5">${s.name} · ${s.sector}</div>
+              </div>
+              <div class="flex items-center gap-5 text-[13px]">
+                <div class="text-right">
+                  <div class="font-semibold text-[#1d1d1f]">RS ${s.rs}</div>
+                  <div class="text-[12px] text-[#28754e]">Vol ${s.relVol.toFixed(1)}&times;</div>
+                </div>
+                <button type="button" class="star-btn text-[12px] px-3 py-1.5 rounded-full border ${saved ? "bg-[#1d1d1f] text-white border-[#1d1d1f]" : "bg-white text-[#6e6e73] border-[#dedee2]"}" data-id="${s.id}">
+                  ${saved ? "Saved" : "+ Save"}
+                </button>
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      function renderSectorBreadth() {
+        const el = document.getElementById("sectorBreadthList");
+        el.innerHTML = SECTOR_BREADTH.map((sec) => `
+          <button type="button" class="sector-breadth-btn w-full text-left group" data-sector="${sec.name}">
+            <div class="flex items-center justify-between text-[14px] mb-1.5">
+              <span class="font-medium text-[#1d1d1f] group-hover:underline">${sec.name}</span>
+              <span class="font-semibold font-mono text-[#1d1d1f]">${sec.pct}%</span>
+            </div>
+            <div class="breadth-bar-track">
+              <div class="breadth-bar-fill" style="width:${sec.pct}%; background:${sec.color}"></div>
+            </div>
+          </button>
+        `).join("");
+      }
+
+      // 7. Portfolio Optimizer Donut SVG
+      function renderPortfolio(mode) {
+        const profile = PORTFOLIO_PROFILES[mode] || PORTFOLIO_PROFILES.balanced;
+        document.getElementById("portVolMetric").textContent = profile.vol;
+        document.getElementById("portCapMetric").textContent = profile.cap;
+        document.getElementById("portCashMetric").textContent = profile.cash;
+
+        const r = 72;
+        const circ = 2 * Math.PI * r;
+        let offset = 0;
+        let circles = "";
+        profile.slices.forEach((sl) => {
+          const dash = (sl.pct / 100) * circ;
+          circles += `<circle cx="100" cy="100" r="${r}" fill="none" stroke="${sl.color}" stroke-width="24" stroke-dasharray="${dash.toFixed(2)} ${(circ - dash).toFixed(2)}" stroke-dashoffset="${(-offset).toFixed(2)}" transform="rotate(-90 100 100)" />`;
+          offset += dash;
+        });
+        circles += `<text x="100" y="96" text-anchor="middle" font-size="13" fill="#6e6e73">Equity</text>`;
+        circles += `<text x="100" y="116" text-anchor="middle" font-size="22" font-weight="600" fill="#1d1d1f">${100 - parseInt(profile.cash, 10)}%</text>`;
+
+        document.getElementById("portfolioDonutSvg").innerHTML = circles;
+        document.getElementById("portfolioLegend").innerHTML = profile.slices.map((sl) => `
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+              <span class="w-3 h-3 rounded-full inline-block" style="background:${sl.color}"></span>
+              <span class="text-[#1d1d1f]">${sl.label}</span>
+            </div>
+            <span class="font-semibold font-mono text-[#1d1d1f]">${sl.pct}%</span>
+          </div>
+        `).join("");
+      }
+
+      // 8. Watchlist Drawer
+      function renderWatchlistDrawer() {
+        const el = document.getElementById("watchlistItemsContainer");
+        if (watchlist.length === 0) {
+          el.innerHTML = `<div class="py-12 text-center text-[14px] text-[#6e6e73]">Your watchlist is empty. Click "+ Save" on any stock to track it here.</div>`;
+          return;
+        }
+        el.innerHTML = watchlist.map((id) => {
+          const s = STOCKS.find((item) => item.id === id);
+          if (!s) return "";
+          return `
+            <div class="p-4 rounded-2xl bg-[#f5f5f7] flex items-center justify-between gap-3">
+              <div>
+                <div class="flex items-center gap-2">
+                  <button type="button" class="drawer-analyze-btn font-semibold text-[15px] text-[#1d1d1f] hover:underline" data-id="${s.id}">${s.ticker}</button>
+                  ${stagePillHtml(s.stage)}
+                </div>
+                <div class="text-[12px] text-[#6e6e73] mt-0.5">&#8377;${s.price.toFixed(2)} · RS ${s.rs} · ${s.pattern}</div>
+              </div>
+              <button type="button" class="star-btn text-[12px] text-[#6e6e73] hover:text-[#b42318]" data-id="${s.id}">Remove</button>
+            </div>
+          `;
+        }).join("");
+      }
+
+      // 9. Auth Modal Helpers
+      function openAuthModal(mode, planNote) {
+        const modal = document.getElementById("authModal");
+        const isLogin = mode === "login";
+        document.getElementById("tabLoginBtn").classList.toggle("active", isLogin);
+        document.getElementById("tabSignupBtn").classList.toggle("active", !isLogin);
+        document.getElementById("authModalTitle").textContent = isLogin ? "Welcome back" : planNote ? `Start with ${planNote}` : "Create your free workspace";
+        document.getElementById("authModalSub").textContent = isLogin
+          ? "Log in to access your saved screens and Markup alerts."
+          : "Save custom screens, track Markup stage changes, and sync your watchlist.";
+        document.getElementById("authSubmitBtn").textContent = isLogin ? "Log in" : "Start free";
+        modal.classList.add("open");
+      }
+
+      function closeAllModals() {
+        document.getElementById("authModal").classList.remove("open");
+        document.getElementById("cycleGuideModal").classList.remove("open");
+        document.getElementById("watchlistDrawer").classList.remove("open");
+      }
+
+      // Event Delegation & Bindings
+      document.addEventListener("click", (e) => {
+        const star = e.target.closest(".star-btn");
+        if (star) {
+          toggleWatchlistItem(star.getAttribute("data-id"));
+          return;
+        }
+        const analyze = e.target.closest(".analyze-link");
+        if (analyze) {
+          focusStockInAnalyzer(analyze.getAttribute("data-id"));
+          return;
+        }
+        const drawerAnalyze = e.target.closest(".drawer-analyze-btn");
+        if (drawerAnalyze) {
+          closeAllModals();
+          focusStockInAnalyzer(drawerAnalyze.getAttribute("data-id"));
+          return;
+        }
+        const pick = e.target.closest(".analyzer-pick-btn");
+        if (pick) {
+          selectedAnalyzerId = pick.getAttribute("data-id");
+          renderAnalyzer();
+          return;
+        }
+        const bPick = e.target.closest(".breakout-pick-btn");
+        if (bPick) {
+          selectedBreakoutId = bPick.getAttribute("data-id");
+          renderBreakouts();
+          return;
+        }
+        const secBtn = e.target.closest(".sector-breadth-btn");
+        if (secBtn) {
+          const sec = secBtn.getAttribute("data-sector");
+          document.getElementById("csSector").value = sec;
+          document.getElementById("csStage").value = "Any";
+          document.getElementById("csRs").value = "40";
+          document.getElementById("csVol").value = "0.8";
+          renderCustomScreens();
+          document.getElementById("research").scrollIntoView({ behavior: "smooth" });
+          showToast(`Filtered Custom Screens to ${sec}`);
+        }
+      });
+
+      // Mobile menu
+      document.getElementById("mobileMenuBtn").addEventListener("click", () => {
+        document.getElementById("mobileMenu").classList.toggle("hidden");
+      });
+      document.querySelectorAll(".mobile-nav-link").forEach((link) => {
+        link.addEventListener("click", () => document.getElementById("mobileMenu").classList.add("hidden"));
+      });
+
+      // Autopilot
+      document.getElementById("runAutopilotBtn").addEventListener("click", () => {
+        runAutopilot();
+        showToast("Screen updated");
+      });
+      document.getElementById("autopilotInput").addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          runAutopilot();
+        }
+      });
+      document.querySelectorAll(".autopilot-preset").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.getElementById("autopilotInput").value = btn.getAttribute("data-query");
+          runAutopilot();
+        });
+      });
+
+      // Chart Analyzer controls
+      document.querySelectorAll(".tf-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          selectedTimeframe = btn.getAttribute("data-tf");
+          document.querySelectorAll(".tf-btn").forEach((b) => {
+            const active = b === btn;
+            b.classList.toggle("bg-white", active);
+            b.classList.toggle("text-[#1d1d1f]", active);
+            b.classList.toggle("shadow-sm", active);
+            b.classList.toggle("text-[#6e6e73]", !active);
+          });
+          renderAnalyzer();
+        });
+      });
+      document.getElementById("togglePatternsBtn").addEventListener("click", (e) => {
+        showPatterns = !showPatterns;
+        e.currentTarget.classList.toggle("active", showPatterns);
+        renderAnalyzer();
+      });
+      document.getElementById("toggleLevelsBtn").addEventListener("click", (e) => {
+        showLevels = !showLevels;
+        e.currentTarget.classList.toggle("active", showLevels);
+        renderAnalyzer();
+      });
+      document.getElementById("toggleDmaBtn").addEventListener("click", (e) => {
+        showDma = !showDma;
+        e.currentTarget.classList.toggle("active", showDma);
+        renderAnalyzer();
+      });
+      document.getElementById("chartWatchlistBtn").addEventListener("click", () => {
+        toggleWatchlistItem(selectedAnalyzerId);
+      });
+
+      // Markup cycle interactive rows
+      document.querySelectorAll("#cycleStageList .stage-row").forEach((row) => {
+        const activate = () => {
+          activeCycleStage = row.getAttribute("data-stage");
+          document.querySelectorAll("#cycleStageList .stage-row").forEach((r) => r.classList.remove("active"));
+          row.classList.add("active");
+          renderMarkupGrid();
+        };
+        row.addEventListener("click", activate);
+        row.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            activate();
+          }
+        });
+      });
+      document.getElementById("exploreMarkupBtn").addEventListener("click", () => {
+        activeCycleStage = "Markup";
+        document.querySelectorAll("#cycleStageList .stage-row").forEach((r) => {
+          r.classList.toggle("active", r.getAttribute("data-stage") === "Markup");
+        });
+        renderMarkupGrid();
+        document.getElementById("markupShortlistPanel").scrollIntoView({ behavior: "smooth" });
+      });
+      document.getElementById("markupSectorFilter").addEventListener("change", renderMarkupGrid);
+      document.getElementById("markupShowAllStagesBtn").addEventListener("click", () => {
+        activeCycleStage = activeCycleStage === "All" ? "Markup" : "All";
+        document.querySelectorAll("#cycleStageList .stage-row").forEach((r) => {
+          r.classList.toggle("active", r.getAttribute("data-stage") === activeCycleStage);
+        });
+        renderMarkupGrid();
+      });
+
+      // Breakouts filters
+      document.querySelectorAll("#breakoutFilterPills button").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          activeBreakoutFilter = btn.getAttribute("data-bfilter");
+          document.querySelectorAll("#breakoutFilterPills button").forEach((b) => b.classList.toggle("active", b === btn));
+          renderBreakouts();
+        });
+      });
+
+      // Draw to Scan buttons
+      document.querySelectorAll(".pattern-preset-btn").forEach((btn) => {
+        btn.addEventListener("click", () => loadPatternPreset(btn.getAttribute("data-preset")));
+      });
+      document.getElementById("drawExampleBtn").addEventListener("click", () => loadPatternPreset("cup"));
+      document.getElementById("drawClearBtn").addEventListener("click", () => {
+        drawnPoints = [];
+        document.querySelectorAll(".pattern-preset-btn").forEach((b) => b.classList.remove("active"));
+        redrawSketch();
+        computeShapeMatches("Cleared");
+      });
+
+      // Custom Screens inputs
+      ["csStage", "csRs", "csVol", "csSector"].forEach((id) => {
+        document.getElementById(id).addEventListener("input", renderCustomScreens);
+        document.getElementById(id).addEventListener("change", renderCustomScreens);
+      });
+      document.getElementById("csResetBtn").addEventListener("click", () => {
+        document.getElementById("csStage").value = "Markup";
+        document.getElementById("csRs").value = "70";
+        document.getElementById("csVol").value = "1.5";
+        document.getElementById("csSector").value = "All";
+        renderCustomScreens();
+      });
+      document.getElementById("saveScreenBtn").addEventListener("click", () => {
+        showToast("Custom screen saved to your workspace");
+      });
+
+      // Portfolio modes
+      document.querySelectorAll(".port-mode-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const mode = btn.getAttribute("data-mode");
+          document.querySelectorAll(".port-mode-btn").forEach((b) => {
+            const active = b === btn;
+            b.classList.toggle("bg-[#1d1d1f]", active);
+            b.classList.toggle("text-white", active);
+            b.classList.toggle("text-[#6e6e73]", !active);
+          });
+          renderPortfolio(mode);
+        });
+      });
+
+      // Pricing billing toggle
+      document.getElementById("billMonthlyBtn").addEventListener("click", () => {
+        billingMode = "monthly";
+        document.getElementById("billMonthlyBtn").className = "px-4 py-1.5 rounded-full text-[13px] font-medium bg-[#1d1d1f] text-white";
+        document.getElementById("billAnnualBtn").className = "px-4 py-1.5 rounded-full text-[13px] font-medium text-[#6e6e73]";
+        document.getElementById("premiumPrice").textContent = "₹399";
+        document.getElementById("premiumPeriod").textContent = "/ month";
+      });
+      document.getElementById("billAnnualBtn").addEventListener("click", () => {
+        billingMode = "annual";
+        document.getElementById("billAnnualBtn").className = "px-4 py-1.5 rounded-full text-[13px] font-medium bg-[#1d1d1f] text-white";
+        document.getElementById("billMonthlyBtn").className = "px-4 py-1.5 rounded-full text-[13px] font-medium text-[#6e6e73]";
+        document.getElementById("premiumPrice").textContent = "₹3,999";
+        document.getElementById("premiumPeriod").textContent = "/ 13 months";
+      });
+      document.querySelectorAll(".plan-select-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const plan = btn.getAttribute("data-plan");
+          openAuthModal("signup", plan === "Premium" ? `Premium (${billingMode === "annual" ? "₹3,999/13 mo" : "₹399/mo"})` : "Free plan");
+        });
+      });
+
+      // Modals & Watchlist Drawer
+      document.getElementById("loginBtn").addEventListener("click", () => openAuthModal("login"));
+      document.getElementById("loginMobileBtn").addEventListener("click", () => openAuthModal("login"));
+      document.getElementById("footerLoginBtn").addEventListener("click", () => openAuthModal("login"));
+      document.getElementById("startFreeHeaderBtn").addEventListener("click", () => openAuthModal("signup"));
+      document.getElementById("startFreeMobileBtn").addEventListener("click", () => openAuthModal("signup"));
+      document.getElementById("heroStartBtn").addEventListener("click", () => openAuthModal("signup"));
+      document.getElementById("closingStartBtn").addEventListener("click", () => openAuthModal("signup"));
+      document.getElementById("tabSignupBtn").addEventListener("click", () => openAuthModal("signup"));
+      document.getElementById("tabLoginBtn").addEventListener("click", () => openAuthModal("login"));
+      document.getElementById("closeAuthModalBtn").addEventListener("click", closeAllModals);
+
+      document.getElementById("authForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        closeAllModals();
+        showToast("Workspace ready — explore all interactive tools");
+      });
+
+      document.getElementById("openCycleGuideBtn").addEventListener("click", () => {
+        document.getElementById("cycleGuideModal").classList.add("open");
+      });
+      document.getElementById("closeCycleGuideBtn").addEventListener("click", closeAllModals);
+      document.getElementById("cycleGuideActionBtn").addEventListener("click", () => {
+        closeAllModals();
+        activeCycleStage = "Markup";
+        renderMarkupGrid();
+        document.getElementById("markupShortlistPanel").scrollIntoView({ behavior: "smooth" });
+      });
+
+      const openWatchlist = () => {
+        renderWatchlistDrawer();
+        document.getElementById("watchlistDrawer").classList.add("open");
+      };
+      document.getElementById("openWatchlistBtn").addEventListener("click", openWatchlist);
+      document.getElementById("openWatchlistMobileBtn").addEventListener("click", openWatchlist);
+      document.getElementById("closeWatchlistBtn").addEventListener("click", closeAllModals);
+      document.getElementById("doneWatchlistBtn").addEventListener("click", closeAllModals);
+      document.getElementById("clearWatchlistBtn").addEventListener("click", () => {
+        watchlist = [];
+        saveWatchlist();
+        updateWatchlistBadges();
+        renderWatchlistDrawer();
+        runAutopilot();
+        renderMarkupGrid();
+        renderCustomScreens();
+        renderAnalyzer();
+        showToast("Watchlist cleared");
+      });
+
+      ["authModal", "cycleGuideModal", "watchlistDrawer"].forEach((id) => {
+        document.getElementById(id).addEventListener("click", (e) => {
+          if (e.target.id === id) closeAllModals();
+        });
+      });
+
+      window.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") closeAllModals();
+      });
+
+      window.addEventListener("resize", resizeDrawCanvas);
+
+      // Initial Render
+      document.getElementById("heroMarkupCount").textContent = `${STOCKS.filter((s) => s.stage === "Markup").length} setups`;
+      document.getElementById("heroBreakoutCount").textContent = `${STOCKS.filter((s) => s.breakout).length} active`;
+      updateWatchlistBadges();
+      runAutopilot();
+      renderAnalyzer();
+      renderMarkupGrid();
+      renderBreakouts();
+      renderCustomScreens();
+      renderSectorBreadth();
+      renderPortfolio("balanced");
+      resizeDrawCanvas();
+      loadPatternPreset("cup");
+
+      // Auto-load live EOD Bhavcopy dataset when hosted on GitHub Pages (./data/stocks.json)
+      (async function loadLiveEodJson() {
+        try {
+          const resp = await fetch("./data/stocks.json", { cache: "no-store" });
+          if (!resp.ok) return;
+          const payload = await resp.json();
+          if (!payload || !Array.isArray(payload.stocks) || payload.stocks.length === 0) return;
+          STOCKS = payload.stocks;
+          selectedAnalyzerId = STOCKS[0].id;
+          const firstBreakout = STOCKS.find((s) => s.breakout);
+          if (firstBreakout) selectedBreakoutId = firstBreakout.id;
+          document.getElementById("heroMarkupCount").textContent =
+            `${STOCKS.filter((s) => s.stage === "Markup").length} setups`;
+          document.getElementById("heroBreakoutCount").textContent =
+            `${STOCKS.filter((s) => s.breakout).length} active`;
+          runAutopilot();
+          renderAnalyzer();
+          renderMarkupGrid();
+          renderBreakouts();
+          renderCustomScreens();
+          loadPatternPreset("cup");
+          showToast(`Loaded ${STOCKS.length} NSE/BSE stocks (EOD ${payload.asOfDate || ""})`);
+        } catch (err) {
+          // Opened offline or no stocks.json yet — keep built-in sample dataset
+        }
+      })();
+
+    })();
+  </script>
+</body>
+</html>

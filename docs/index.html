@@ -1673,12 +1673,21 @@
         else if (text.includes("distribution")) { stage = "Distribution"; rules.push("Stage: Distribution"); }
         else if (text.includes("markdown")) { stage = "Markdown"; rules.push("Stage: Markdown"); }
 
-        let sector = null;
-        if (text.includes("healthcare") || text.includes("pharma")) { sector = "Healthcare"; rules.push("Sector: Healthcare"); }
-        else if (text.includes("capital goods")) { sector = "Capital Goods"; rules.push("Sector: Capital Goods"); }
-        else if (text.includes("consumer")) { sector = "Consumer Services"; rules.push("Sector: Consumer Services"); }
-        else if (text.includes("it") || text.includes("technology")) { sector = "Information Technology"; rules.push("Sector: IT"); }
-        else if (text.includes("bank") || text.includes("financial")) { sector = "Financials"; rules.push("Sector: Financials"); }
+        let sectorRegex = null;
+        if (/\b(healthcare|pharma)\b/.test(text)) { sectorRegex = /pharma|health/i; rules.push("Sector: Pharma & Healthcare"); }
+        else if (/\b(capital goods|engineering)\b/.test(text)) { sectorRegex = /capital goods|engineering/i; rules.push("Sector: Capital Goods"); }
+        else if (/\b(consumer|retail|hotel)\b/.test(text)) { sectorRegex = /consumer|hotel|retail/i; rules.push("Sector: Consumer"); }
+        else if (/\b(it|software|technology|tech)\b/.test(text)) { sectorRegex = /it -|software|tech/i; rules.push("Sector: IT & Software"); }
+        else if (/\b(bank|banks|banking|financial|financials|nbfc|finance)\b/.test(text)) { sectorRegex = /bank|financial|nbfc|insurance/i; rules.push("Sector: Financials & Banks"); }
+        else if (/\b(auto|automobile)\b/.test(text)) { sectorRegex = /auto/i; rules.push("Sector: Auto"); }
+        else if (/\b(chemical|chemicals|fertilizer)\b/.test(text)) { sectorRegex = /chemical|fertilizer/i; rules.push("Sector: Chemicals"); }
+        else if (/\b(metal|metals|steel|mining)\b/.test(text)) { sectorRegex = /metal|steel|mining/i; rules.push("Sector: Metals & Mining"); }
+        else if (/\b(power|energy|solar|oil|gas)\b/.test(text)) { sectorRegex = /power|energy|oil|gas/i; rules.push("Sector: Power & Energy"); }
+        else if (/\b(realty|real estate)\b/.test(text)) { sectorRegex = /realty|real estate/i; rules.push("Sector: Realty"); }
+        else if (/\b(fmcg|food|sugar)\b/.test(text)) { sectorRegex = /fmcg|food|sugar/i; rules.push("Sector: FMCG & Food"); }
+        else if (/\b(defense|defence|aerospace)\b/.test(text)) { sectorRegex = /defense|aerospace/i; rules.push("Sector: Aerospace & Defense"); }
+        else if (/\b(textile|textiles|apparel)\b/.test(text)) { sectorRegex = /textile|apparel/i; rules.push("Sector: Textiles"); }
+        else if (/\b(infra|construction|cement)\b/.test(text)) { sectorRegex = /infra|construction|cement/i; rules.push("Sector: Infra & Cement"); }
 
         let rsiMin = 0, rsiMax = 100;
         const rsiRange = text.match(/rsi\s*(?:between\s*)?(\d+)\s*(?:and|to|-)\s*(\d+)/);
@@ -1708,15 +1717,16 @@
         let above50 = text.includes("50 dma") || text.includes("50-dma");
         if (above50) rules.push("Price > 50-DMA");
 
+        const univLabel = liquidOnlyFilter ? `Universe: NSE & BSE Liquid (${STOCKS.length})` : `Universe: All NSE & BSE (${STOCKS.length})`;
         if (rules.length === 0) {
-          rules.push("Universe: NIFTY 500", "Sort: Relative Strength ↓");
+          rules.push(univLabel, "Sort: Relative Strength ↓");
         } else {
-          rules.unshift("Universe: NIFTY 500");
+          rules.unshift(univLabel);
         }
 
         const filtered = STOCKS.filter((s) => {
           if (stage && s.stage !== stage) return false;
-          if (sector && s.sector !== sector) return false;
+          if (sectorRegex && !sectorRegex.test(s.sector || "")) return false;
           if (s.rsi < rsiMin || s.rsi > rsiMax) return false;
           if (s.relVol < minVol) return false;
           if (s.rs < minRs) return false;
@@ -2833,16 +2843,17 @@
         const secFilter = (trendSecEl && trendSecEl.value) || "All";
         const sortBy = document.getElementById("trendSortSelect").value;
 
-        let filtered = enriched.filter((s) => s._t.trend === activeTrendTab && s._t.trendSub === activeTrendSub);
+        let filtered = q
+          ? enriched.filter(
+              (s) =>
+                (s.ticker || "").toLowerCase().includes(q) ||
+                (s.name || "").toLowerCase().includes(q) ||
+                (s.isin || "").toLowerCase() === q
+            )
+          : enriched.filter((s) => s._t.trend === activeTrendTab && s._t.trendSub === activeTrendSub);
+
         if (secFilter !== "All") {
           filtered = filtered.filter((s) => (s.sector || "Diversified") === secFilter);
-        }
-        if (q) {
-          filtered = filtered.filter(
-            (s) =>
-              (s.ticker || "").toLowerCase().includes(q) ||
-              (s.name || "").toLowerCase().includes(q)
-          );
         }
 
         filtered.sort((a, b) => {
@@ -2858,8 +2869,9 @@
         const totalFiltered = filtered.length;
         const shown = filtered.slice(0, trendsVisibleLimit);
 
-        document.getElementById("trendsStatusLine").textContent =
-          `Showing ${shown.length} of ${totalFiltered} ${activeTrendSub} stocks`;
+        document.getElementById("trendsStatusLine").textContent = q
+          ? `Found ${totalFiltered} matching stock${totalFiltered === 1 ? "" : "s"} across all trends for "${q}"`
+          : `Showing ${shown.length} of ${totalFiltered} ${activeTrendSub} stocks`;
 
         const grid = document.getElementById("trendsCardsGrid");
         if (shown.length === 0) {

@@ -46,7 +46,7 @@ BROKERAGE_KEYWORD_RE = re.compile(
 )
 
 BROKERS = [
-    ("Motilal Oswal", r"\bmotilal\s+oswal\b"),
+    ("Motilal Oswal", r"\b(?:motilal\s+oswal|mofsl|mosl)\b"),
     ("ICICI Direct", r"\bicici\s*(?:direct|securities)\b"),
     ("HDFC Securities", r"\bhdfc\s+securities\b"),
     ("Axis Securities", r"\baxis\s+(?:securities|direct|capital)\b"),
@@ -151,37 +151,87 @@ def parse_pubdate(raw: str) -> tuple[str, float]:
         return now.strftime("%Y-%m-%dT%H:%M:%SZ"), now.timestamp()
 
 
-def load_stock_matcher() -> tuple[dict[str, str], list[tuple[str, str]]]:
-    """Load ticker and normalized company name lookup from docs/data/stocks.json."""
-    ticker_set: dict[str, str] = {}
+COMMODITY_EXCLUDE_RE = re.compile(
+    r"\b(gold,\s*silver|silver\s+prices|gold\s+prices|crude\s+oil\s+price|mcx\s+gold|bitcoin|crypto)\b",
+    flags=re.IGNORECASE,
+)
+
+COMMON_STOCK_ALIASES = {
+    "nestle india": "NESTLEIND",
+    "tech mahindra": "TECHM",
+    "l&t finance": "LTF",
+    "larsen & toubro": "LT",
+    "l&t": "LT",
+    "central bank of india": "CENTRALBK",
+    "central bank": "CENTRALBK",
+    "state bank of india": "SBIN",
+    "hdfc bank": "HDFCBANK",
+    "icici bank": "ICICIBANK",
+    "axis bank": "AXISBANK",
+    "kotak mahindra": "KOTAKBANK",
+    "bajaj finance": "BAJFINANCE",
+    "bajaj finserv": "BAJAJFINSV",
+    "reliance industries": "RELIANCE",
+    "tata motors": "TATAMOTORS",
+    "tata steel": "TATASTEEL",
+    "tata elxsi": "TATAELXSI",
+    "tata power": "TATAPOWER",
+    "hindustan unilever": "HINDUNILVR",
+    "hindustan zinc": "HINDZINC",
+    "sun pharma": "SUNPHARMA",
+    "bharti airtel": "BHARTIARTL",
+    "maruti suzuki": "MARUTI",
+    "mahindra & mahindra": "M&M",
+    "indigo": "INDIGO",
+    "interglobe aviation": "INDIGO",
+    "shaily engineering": "SHAILY",
+    "unimech aerospace": "UNIMECH",
+    "r r kabel": "RRKABEL",
+    "rr kabel": "RRKABEL",
+    "hyundai motor": "HYUNDAI",
+    "kei industries": "KEI",
+    "just dial": "JUSTDIAL",
+    "gopal snacks": "GOPAL",
+    "bse": "BSE",
+}
+
+
+def load_stock_matcher() -> tuple[dict[str, str], dict[str, str], list[tuple[str, str]]]:
+    """Load ticker -> company name and normalized company name -> ticker from docs/data/stocks.json."""
+    ticker_to_name: dict[str, str] = {}
     name_pairs: list[tuple[str, str]] = []
     if not STOCKS_PATH.exists():
-        return ticker_set, name_pairs
+        return ticker_to_name, {}, name_pairs
     try:
         payload = json.loads(STOCKS_PATH.read_text(encoding="utf-8"))
         stocks = payload.get("stocks", [])
-        # Prefer more liquid stocks first
         stocks = sorted(stocks, key=lambda s: float(s.get("avgTurnoverCr") or 0), reverse=True)
         for s in stocks:
             ticker = str(s.get("ticker", "")).strip().upper()
             name = str(s.get("name", "")).strip()
             if not ticker:
                 continue
-            if len(ticker) >= 3:
-                ticker_set[ticker] = ticker
+            ticker_to_name[ticker] = name
             short_name = re.sub(
-                r"\b(LIMITED|LTD\.?|INDIA|INDUSTRIES|CORP\.?|CORPORATION|PVT\.?|PRIVATE|ENTERPRISES|SOLUTIONS|SERVICES)\b",
+                r"\b(LIMITED|LTD\.?|INDIA|INDUSTRIES|CORP\.?|CORPORATION|PVT\.?|PRIVATE|ENTERPRISES|SOLUTIONS|SERVICES|ENGINEERING|AEROSPACE|PHARMACEUTICALS|PHARMA|CHEMICALS|TEXTILES|INFRASTRUCTURE|TECHNOLOGIES|SYSTEMS|FINANCE|FINANCIAL|BANKING)\b",
                 "",
                 name,
                 flags=re.IGNORECASE,
             )
             short_name = re.sub(r"[^A-Za-z0-9\s&]", " ", short_name)
             short_name = re.sub(r"\s+", " ", short_name).strip()
-            if len(short_name) >= 4:
+            if len(short_name) >= 5:
                 name_pairs.append((short_name.lower(), ticker))
+            full_clean = re.sub(r"\b(LIMITED|LTD\.?)\b", "", name, flags=re.IGNORECASE)
+            full_clean = re.sub(r"[^A-Za-z0-9\s&]", " ", full_clean)
+            full_clean = re.sub(r"\s+", " ", full_clean).strip()
+            if len(full_clean) >= 5 and full_clean.lower() != short_name.lower():
+                name_pairs.append((full_clean.lower(), ticker))
     except Exception as exc:
         print(f"[WARN] Could not load stocks.json for ticker matching: {exc}")
-    return ticker_set, name_pairs[:1800]
+    # Also keep valid aliases present in ticker_to_name
+    valid_aliases = {k: v for k, v in COMMON_STOCK_ALIASES.items() if v in ticker_to_name}
+    return ticker_to_name, valid_aliases, name_pairs
 
 
 STOP_TICKERS = {
@@ -191,26 +241,53 @@ STOP_TICKERS = {
     "SET", "GET", "YES", "ONE", "TWO", "KEY", "BIG", "NOW", "MAY", "CAN", "ARE",
     "HAS", "ITS", "WHY", "HOW", "WHO", "WHAT", "NEAR", "NEXT", "POST", "CALL",
     "RATE", "GAIN", "LOSS", "RISE", "FALL", "UP", "DOWN", "TARGET", "PRICE",
+    "MOSL", "MOFSL", "NSE", "NBFC", "IPO", "FED", "SEBI", "RBI", "GDP", "USD",
+    "INR", "EPS", "ROE", "EBITDA", "PAT", "Q1", "Q2", "Q3", "Q4", "FY26", "FY27",
 }
 
 
-def match_ticker(headline: str, ticker_set: dict[str, str], name_pairs: list[tuple[str, str]]) -> str | None:
-    # 1. Exact uppercase ticker token match
-    for tok in re.findall(r"\b[A-Z]{3,12}\b", headline):
+def match_tickers(
+    headline: str,
+    ticker_to_name: dict[str, str],
+    valid_aliases: dict[str, str],
+    name_pairs: list[tuple[str, str]],
+) -> list[dict[str, str]]:
+    found: list[str] = []
+    seen: set[str] = set()
+    low = f" {headline.lower()} "
+
+    # 1. Exact alias matches (longest first)
+    for alias in sorted(valid_aliases.keys(), key=len, reverse=True):
+        if re.search(rf"(?<![a-z0-9]){re.escape(alias)}(?![a-z0-9])", low):
+            t = valid_aliases[alias]
+            if t not in seen:
+                seen.add(t)
+                found.append(t)
+
+    # 2. Exact uppercase ticker tokens (including 2-letter like LT if surrounded by commas/spaces)
+    for tok in re.findall(r"\b[A-Z]{2,12}\b", headline):
         if tok in STOP_TICKERS:
             continue
-        if tok in ticker_set:
-            return tok
-    # 2. Company name substring match (liquid stocks ordered first)
-    low = f" {headline.lower()} "
-    for cname, ticker in name_pairs:
-        if f" {cname} " in low:
-            return ticker
-    return None
+        if tok in ticker_to_name and tok not in seen:
+            seen.add(tok)
+            found.append(tok)
+
+    # 3. Company name substring match (liquid stocks ordered first)
+    if len(found) < 4:
+        for cname, ticker in name_pairs:
+            if ticker in seen:
+                continue
+            if f" {cname} " in low:
+                seen.add(ticker)
+                found.append(ticker)
+                if len(found) >= 4:
+                    break
+
+    return [{"ticker": t, "name": ticker_to_name.get(t, t)} for t in found[:4]]
 
 
 def main() -> None:
-    ticker_set, name_pairs = load_stock_matcher()
+    ticker_to_name, valid_aliases, name_pairs = load_stock_matcher()
     session = requests.Session()
     items: list[dict] = []
     seen_titles: set[str] = set()
@@ -244,6 +321,8 @@ def main() -> None:
                     continue
 
                 combined_text = f"{raw_title} {desc}"
+                if COMMODITY_EXCLUDE_RE.search(raw_title):
+                    continue
                 if require_kw and not BROKERAGE_KEYWORD_RE.search(combined_text):
                     continue
 
@@ -256,7 +335,7 @@ def main() -> None:
                 rating = detect_rating(combined_text)
                 target_price = extract_target_price(combined_text)
                 pub_iso, pub_ts = parse_pubdate(pub_raw)
-                ticker = match_ticker(raw_title, ticker_set, name_pairs)
+                matched_stocks = match_tickers(raw_title, ticker_to_name, valid_aliases, name_pairs)
 
                 items.append(
                     {
@@ -266,7 +345,8 @@ def main() -> None:
                         "broker": broker,
                         "rating": rating,
                         "targetPrice": target_price,
-                        "ticker": ticker,
+                        "ticker": matched_stocks[0]["ticker"] if matched_stocks else None,
+                        "stocks": matched_stocks,
                         "publishedAt": pub_iso,
                         "_ts": pub_ts,
                     }

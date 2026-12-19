@@ -284,6 +284,7 @@ def compute_technical_trend(
         "trendChangePrice": round(change_price, 2),
         "trendPerfPct": round(perf_pct, 2),
         "trendDays": trend_days,
+        "trendSinceStart": flip_idx == 0,
     }
 
 

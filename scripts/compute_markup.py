@@ -53,6 +53,75 @@ def classify_stage(close: float, dma50: float, dma50_prev: float, dma150: float,
     return "Accumulation"
 
 
+def compute_technical_trend(
+    dates: pd.Series,
+    closes: pd.Series,
+    rsi: float,
+    dma50_pct: float,
+) -> dict:
+    """Compute Moneycontrol-style Technical Trend (Uptrend/Downtrend, Bullish/Turning Bullish,
+    trend change date & price, and performance since trend change) via 20-EMA vs 50-SMA crossover."""
+    ema20 = closes.ewm(span=20, adjust=False).mean()
+    sma50 = closes.rolling(50, min_periods=15).mean()
+
+    valid_mask = sma50.notna()
+    if valid_mask.sum() < 2:
+        first_dt = str(dates.iloc[0])
+        first_px = float(closes.iloc[0])
+        curr_px = float(closes.iloc[-1])
+        perf = ((curr_px - first_px) / first_px) * 100.0 if first_px > 0 else 0.0
+        is_up = curr_px >= first_px
+        return {
+            "trend": "Uptrend" if is_up else "Downtrend",
+            "trendSub": "Bullish" if is_up else "Bearish",
+            "trendStrength": "Bullish" if is_up else "Bearish",
+            "trendChangeDate": first_dt,
+            "trendChangePrice": round(first_px, 2),
+            "trendPerfPct": round(perf, 2),
+            "trendDays": int(len(closes)),
+        }
+
+    is_up_series = (ema20 >= sma50).loc[valid_mask].to_numpy()
+    valid_dates = dates.loc[valid_mask].astype(str).to_numpy()
+    valid_closes = closes.loc[valid_mask].to_numpy(dtype=float)
+
+    current_up = bool(is_up_series[-1])
+    # Walk backwards to find the most recent flip into the current trend
+    flip_idx = 0
+    for i in range(len(is_up_series) - 1, 0, -1):
+        if is_up_series[i] != is_up_series[i - 1]:
+            flip_idx = i
+            break
+
+    change_date = str(valid_dates[flip_idx])
+    change_price = float(valid_closes[flip_idx])
+    curr_price = float(valid_closes[-1])
+    perf_pct = ((curr_price - change_price) / change_price) * 100.0 if change_price > 0 else 0.0
+    trend_days = int(len(is_up_series) - flip_idx)
+    is_turning = trend_days <= 10
+
+    if current_up:
+        trend = "Uptrend"
+        trend_sub = "Turning Bullish" if is_turning else "Bullish"
+        very_strong = (dma50_pct >= 3.0 and rsi >= 55.0) or perf_pct >= 12.0
+        trend_strength = "Very Bullish" if very_strong else "Bullish"
+    else:
+        trend = "Downtrend"
+        trend_sub = "Turning Bearish" if is_turning else "Bearish"
+        very_weak = (dma50_pct <= -3.0 and rsi <= 45.0) or perf_pct <= -12.0
+        trend_strength = "Very Bearish" if very_weak else "Bearish"
+
+    return {
+        "trend": trend,
+        "trendSub": trend_sub,
+        "trendStrength": trend_strength,
+        "trendChangeDate": change_date,
+        "trendChangePrice": round(change_price, 2),
+        "trendPerfPct": round(perf_pct, 2),
+        "trendDays": trend_days,
+    }
+
+
 def resample_shape_20(closes: np.ndarray) -> list[int]:
     """Normalize recent close series to 20 points scaled between 15 and 95 for Draw to Scan."""
     if len(closes) == 0:
@@ -199,6 +268,7 @@ def main() -> None:
         breakout = bool(close_val > prev_20_high and rel_vol >= 1.3)
 
         stage = classify_stage(close_val, dma50, dma50_prev, dma150, dma200)
+        trend_info = compute_technical_trend(grp["trade_date"], closes, rsi, dma50_pct)
         pattern, pattern_detail, pattern_score = detect_pattern(stage, breakout, rel_vol, dma50_pct, near_52w)
         ai_headline, ai_summary = build_ai_summary(stage, str(last["symbol"]), support, resistance, rel_vol, rsi)
 
@@ -211,6 +281,7 @@ def main() -> None:
                 "name": str(last["name"]),
                 "sector": f"{last['exchange']} Equity",
                 "stage": stage,
+                **trend_info,
                 "price": round(close_val, 2),
                 "changePct": round(change_pct, 2),
                 "rawRs": raw_rs,
@@ -239,11 +310,13 @@ def main() -> None:
     out_df = out_df.drop(columns=["rawRs"]).sort_values(by=["rs", "relVol"], ascending=[False, False]).head(args.max_stocks)
 
     stage_counts = out_df["stage"].value_counts().to_dict()
+    trend_counts = out_df["trendSub"].value_counts().to_dict()
     payload = {
         "asOfDate": latest_date,
         "generatedAtUtc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "totalTracked": int(len(out_df)),
         "stageCounts": stage_counts,
+        "trendCounts": trend_counts,
         "stocks": out_df.to_dict(orient="records"),
     }
 
@@ -251,6 +324,7 @@ def main() -> None:
     args.out.write_text(json.dumps(payload, indent=2), encoding="utf-8")
     print(f"[OK] Exported {len(out_df)} NSE/BSE stocks (as of {latest_date}) -> {args.out}")
     print(f"     Stage breakdown: {stage_counts}")
+    print(f"     Trend breakdown: {trend_counts}")
 
 
 if __name__ == "__main__":

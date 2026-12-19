@@ -306,6 +306,47 @@
     section[id] {
       scroll-margin-top: 72px;
     }
+
+    .trend-tab {
+      position: relative;
+      padding: 0.75rem 0.25rem;
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      transition: color 0.15s ease;
+    }
+
+    .trend-tab:hover {
+      color: var(--ink);
+    }
+
+    .trend-tab.active {
+      color: var(--ink);
+    }
+
+    .trend-tab.active::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -1px;
+      height: 2.5px;
+      background: var(--ink);
+      border-radius: 999px;
+    }
+
+    .trend-card {
+      background: #ffffff;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .trend-card:hover {
+      border-color: #b8b8be;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.04);
+    }
   </style>
 </head>
 <body>
@@ -322,6 +363,7 @@
         <a href="#autopilot" class="hover:text-[#1d1d1f] transition-colors">Autopilot</a>
         <a href="#chart-analyzer" class="hover:text-[#1d1d1f] transition-colors">Chart Analyzer</a>
         <a href="#markup" class="hover:text-[#1d1d1f] transition-colors">Markup stocks</a>
+        <a href="#trends" class="hover:text-[#1d1d1f] transition-colors">Technical Trends</a>
         <a href="#research" class="hover:text-[#1d1d1f] transition-colors">Research tools</a>
         <a href="#membership" class="hover:text-[#1d1d1f] transition-colors">Pricing</a>
       </nav>
@@ -355,6 +397,7 @@
         <a href="#autopilot" class="mobile-nav-link py-1">Autopilot</a>
         <a href="#chart-analyzer" class="mobile-nav-link py-1">Chart Analyzer</a>
         <a href="#markup" class="mobile-nav-link py-1">Markup stocks</a>
+        <a href="#trends" class="mobile-nav-link py-1">Technical Trends</a>
         <a href="#research" class="mobile-nav-link py-1">Research tools</a>
         <a href="#membership" class="mobile-nav-link py-1">Pricing</a>
       </div>
@@ -378,6 +421,7 @@
       </p>
       <div class="mt-9 flex flex-wrap items-center justify-center gap-4">
         <button id="heroStartBtn" type="button" class="pill-btn text-[15px] px-7 py-3.5">Start free</button>
+        <a href="#trends" class="pill-btn-secondary text-[15px] px-7 py-3.5">Technical Trends &rarr;</a>
         <a href="#markup" class="pill-btn-secondary text-[15px] px-7 py-3.5">Explore Markup stocks &rarr;</a>
       </div>
 
@@ -710,6 +754,74 @@
               </p>
             </div>
           </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Technical Trends Section (Uptrend / Downtrend Radar) -->
+    <section id="trends" class="border-t hairline">
+      <div class="max-w-6xl mx-auto px-5 sm:px-8 py-20 sm:py-28">
+        <div class="max-w-3xl">
+          <p class="text-[13px] font-semibold uppercase tracking-wider text-[#28754e]">Technical Trends</p>
+          <h2 class="display-h2 mt-2">Uptrend &amp; Downtrend radar.</h2>
+          <p class="mt-4 text-[18px] text-[#6e6e73] leading-relaxed">
+            Track every NSE &amp; BSE stock in an active Bullish or Bearish trend—or freshly turning—with the exact trend-change date, trigger price, and cumulative performance since the flip.
+          </p>
+        </div>
+
+        <!-- Primary Tabs: Uptrend | Downtrend -->
+        <div class="mt-10 border-b border-[#dedee2] flex items-center gap-8">
+          <button id="trendTabUptrend" type="button" class="trend-tab active flex items-center gap-2">
+            <span>Uptrend</span>
+            <span id="trendCountUptrend" class="text-[12px] font-medium px-2 py-0.5 rounded-full bg-[#e9f4ee] text-[#28754e]">0</span>
+          </button>
+          <button id="trendTabDowntrend" type="button" class="trend-tab flex items-center gap-2">
+            <span>Downtrend</span>
+            <span id="trendCountDowntrend" class="text-[12px] font-medium px-2 py-0.5 rounded-full bg-[#fdecec] text-[#b42318]">0</span>
+          </button>
+        </div>
+
+        <!-- Sub-filters (Radio) + Search & Sort Controls -->
+        <div class="mt-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div id="trendSubRadios" class="flex flex-wrap items-center gap-5 text-[14px] font-medium text-[#1d1d1f]">
+            <!-- Populated dynamically for Uptrend (Bullish / Turning Bullish) or Downtrend (Bearish / Turning Bearish) -->
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2.5">
+            <input
+              id="trendSearchInput"
+              type="text"
+              placeholder="Filter ticker or company..."
+              aria-label="Filter Technical Trends by ticker or company"
+              class="bg-white border border-[#dedee2] rounded-full px-4 py-2 text-[13px] text-[#1d1d1f] w-48 sm:w-56 focus:outline-none focus:border-[#1d1d1f]"
+            />
+            <select id="trendExchangeFilter" aria-label="Filter by exchange" class="bg-white border border-[#dedee2] rounded-full px-3.5 py-2 text-[13px] text-[#1d1d1f] focus:outline-none focus:border-[#1d1d1f]">
+              <option value="All">NSE + BSE</option>
+              <option value="NSE">NSE only</option>
+              <option value="BSE">BSE only</option>
+            </select>
+            <select id="trendSortSelect" aria-label="Sort trends" class="bg-white border border-[#dedee2] rounded-full px-3.5 py-2 text-[13px] text-[#1d1d1f] focus:outline-none focus:border-[#1d1d1f]">
+              <option value="perf">Sort: Top Performance</option>
+              <option value="recent">Sort: Most Recent Flip</option>
+              <option value="rs">Sort: Highest RS</option>
+              <option value="vol">Sort: Highest Rel Vol</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="mt-4 flex flex-wrap items-center justify-between gap-2 text-[13px] text-[#6e6e73]">
+          <span id="trendsStatusLine">Showing Bullish stocks</span>
+          <span class="text-[12px]">Trend flip defined by 20-EMA crossing 50-SMA on daily EOD closes · Click any card for details</span>
+        </div>
+
+        <!-- 3-Column Moneycontrol-style Cards Grid -->
+        <div id="trendsCardsGrid" class="mt-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+
+        <!-- Load More Button -->
+        <div class="mt-8 text-center">
+          <button id="trendsLoadMoreBtn" type="button" class="pill-btn-secondary text-[14px] px-6 py-2.5 hidden">
+            Show more stocks
+          </button>
         </div>
       </div>
     </section>
@@ -2497,9 +2609,297 @@
         renderWatchlistDrawer();
         runAutopilot();
         renderMarkupGrid();
+        renderTechnicalTrends();
         renderCustomScreens();
         renderAnalyzer();
         showToast("Watchlist cleared");
+      });
+
+      // Technical Trends state & renderer (Moneycontrol-style Uptrend / Downtrend radar)
+      let activeTrendTab = "Uptrend";
+      let activeTrendSub = "Bullish";
+      let trendsVisibleLimit = 18;
+      let expandedTrendIds = new Set();
+
+      function formatTrendDate(isoStr) {
+        if (!isoStr) return "—";
+        const parts = String(isoStr).split("-");
+        if (parts.length !== 3) return isoStr;
+        const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+        const mIdx = parseInt(parts[1], 10) - 1;
+        return `${parts[2]} ${months[mIdx] || parts[1]}, ${parts[0]}`;
+      }
+
+      function getNormalizedTrend(stock) {
+        if (stock.trend && stock.trendSub && stock.trendStrength) {
+          return {
+            trend: stock.trend,
+            trendSub: stock.trendSub,
+            trendStrength: stock.trendStrength,
+            trendChangeDate: stock.trendChangeDate || "2026-09-15",
+            trendChangePrice: typeof stock.trendChangePrice === "number" ? stock.trendChangePrice : stock.price,
+            trendPerfPct: typeof stock.trendPerfPct === "number" ? stock.trendPerfPct : (stock.dma50Pct || 0),
+            trendDays: typeof stock.trendDays === "number" ? stock.trendDays : 25,
+          };
+        }
+        // Fallback derivation for offline sample dataset
+        const isUp = stock.stage === "Markup" || stock.stage === "Accumulation" || (stock.dma50Pct || 0) >= 0;
+        const isTurning = stock.stage === "Accumulation" || stock.stage === "Distribution";
+        const perf = Number(((stock.dma50Pct || 0) * 2.2).toFixed(2));
+        const changePrice = Number((stock.price / (1 + perf / 100)).toFixed(2));
+        return {
+          trend: isUp ? "Uptrend" : "Downtrend",
+          trendSub: isUp ? (isTurning ? "Turning Bullish" : "Bullish") : (isTurning ? "Turning Bearish" : "Bearish"),
+          trendStrength: isUp ? (perf >= 10 ? "Very Bullish" : "Bullish") : (perf <= -10 ? "Very Bearish" : "Bearish"),
+          trendChangeDate: isTurning ? "2026-12-10" : "2026-07-15",
+          trendChangePrice: changePrice > 0 ? changePrice : stock.price,
+          trendPerfPct: perf,
+          trendDays: isTurning ? 6 : 65,
+        };
+      }
+
+      function renderTechnicalTrends() {
+        const enriched = STOCKS.map((s) => ({ ...s, _t: getNormalizedTrend(s) }));
+        const upAll = enriched.filter((s) => s._t.trend === "Uptrend");
+        const downAll = enriched.filter((s) => s._t.trend === "Downtrend");
+
+        document.getElementById("trendCountUptrend").textContent = upAll.length;
+        document.getElementById("trendCountDowntrend").textContent = downAll.length;
+
+        document.getElementById("trendTabUptrend").classList.toggle("active", activeTrendTab === "Uptrend");
+        document.getElementById("trendTabDowntrend").classList.toggle("active", activeTrendTab === "Downtrend");
+
+        const subOptions =
+          activeTrendTab === "Uptrend"
+            ? [
+                { key: "Bullish", count: upAll.filter((s) => s._t.trendSub === "Bullish").length },
+                { key: "Turning Bullish", count: upAll.filter((s) => s._t.trendSub === "Turning Bullish").length },
+              ]
+            : [
+                { key: "Bearish", count: downAll.filter((s) => s._t.trendSub === "Bearish").length },
+                { key: "Turning Bearish", count: downAll.filter((s) => s._t.trendSub === "Turning Bearish").length },
+              ];
+
+        if (!subOptions.some((o) => o.key === activeTrendSub)) {
+          activeTrendSub = subOptions[0].key;
+        }
+
+        const radioWrap = document.getElementById("trendSubRadios");
+        radioWrap.innerHTML = subOptions
+          .map((opt) => {
+            const checked = opt.key === activeTrendSub;
+            return `
+              <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+                <input type="radio" name="trendSubRadio" value="${opt.key}" ${checked ? "checked" : ""} class="accent-[#1d1d1f] w-4 h-4 cursor-pointer" />
+                <span class="${checked ? "text-[#1d1d1f] font-semibold" : "text-[#6e6e73]"}">${opt.key}</span>
+                <span class="text-[12px] text-[#6e6e73]">(${opt.count})</span>
+              </label>
+            `;
+          })
+          .join("");
+
+        radioWrap.querySelectorAll('input[name="trendSubRadio"]').forEach((inp) => {
+          inp.addEventListener("change", (e) => {
+            activeTrendSub = e.target.value;
+            trendsVisibleLimit = 18;
+            renderTechnicalTrends();
+          });
+        });
+
+        const q = (document.getElementById("trendSearchInput").value || "").trim().toLowerCase();
+        const exch = document.getElementById("trendExchangeFilter").value;
+        const sortBy = document.getElementById("trendSortSelect").value;
+
+        let filtered = enriched.filter((s) => s._t.trend === activeTrendTab && s._t.trendSub === activeTrendSub);
+        if (exch !== "All") {
+          filtered = filtered.filter((s) => (s.exchange || "NSE").toUpperCase() === exch);
+        }
+        if (q) {
+          filtered = filtered.filter(
+            (s) =>
+              (s.ticker || "").toLowerCase().includes(q) ||
+              (s.name || "").toLowerCase().includes(q)
+          );
+        }
+
+        filtered.sort((a, b) => {
+          if (sortBy === "recent") return a._t.trendDays - b._t.trendDays || b._t.trendPerfPct - a._t.trendPerfPct;
+          if (sortBy === "rs") return (b.rs || 0) - (a.rs || 0);
+          if (sortBy === "vol") return (b.relVol || 0) - (a.relVol || 0);
+          // Default: Top Performance (highest gain for Uptrend, steepest drop for Downtrend)
+          return activeTrendTab === "Uptrend"
+            ? b._t.trendPerfPct - a._t.trendPerfPct
+            : a._t.trendPerfPct - b._t.trendPerfPct;
+        });
+
+        const totalFiltered = filtered.length;
+        const shown = filtered.slice(0, trendsVisibleLimit);
+
+        document.getElementById("trendsStatusLine").textContent =
+          `Showing ${shown.length} of ${totalFiltered} ${activeTrendSub} stocks`;
+
+        const grid = document.getElementById("trendsCardsGrid");
+        if (shown.length === 0) {
+          grid.innerHTML = `
+            <div class="col-span-full surface-card p-8 text-center text-[14px] text-[#6e6e73]">
+              No stocks matched your current Technical Trends filters. Try switching sub-tabs or clearing the search box.
+            </div>
+          `;
+        } else {
+          grid.innerHTML = shown
+            .map((s) => {
+              const t = s._t;
+              const isUp = t.trend === "Uptrend";
+              const strengthColor = isUp ? "text-[#28754e]" : "text-[#b42318]";
+              const strengthBg = isUp ? "bg-[#e9f4ee]" : "bg-[#fdecec]";
+              const arrowSvg = isUp
+                ? `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline><polyline points="17 6 23 6 23 12"></polyline></svg>`
+                : `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 18 13.5 8.5 8.5 13.5 1 6"></polyline><polyline points="17 18 23 18 23 12"></polyline></svg>`;
+              const perfSign = t.trendPerfPct >= 0 ? "+" : "";
+              const perfColor = t.trendPerfPct >= 0 ? "text-[#28754e]" : "text-[#b42318]";
+              const chgSign = (s.changePct || 0) >= 0 ? "+" : "";
+              const chgColor = (s.changePct || 0) >= 0 ? "text-[#28754e]" : "text-[#b42318]";
+              const isExpanded = expandedTrendIds.has(s.id);
+              const isSaved = watchlist.includes(s.id);
+              const exchLabel = s.exchange || "NSE";
+
+              return `
+                <div class="trend-card p-5 flex flex-col justify-between">
+                  <div>
+                    <div class="flex items-start justify-between gap-2">
+                      <div class="min-w-0">
+                        <div class="flex items-center gap-2">
+                          <span class="text-[16px] font-semibold text-[#1d1d1f] truncate">${s.ticker}</span>
+                          <span class="text-[10px] font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded bg-[#f5f5f7] text-[#6e6e73]">${exchLabel}</span>
+                        </div>
+                        <div class="text-[12px] text-[#6e6e73] truncate mt-0.5" title="${s.name}">${s.name}</div>
+                      </div>
+                      <span class="inline-flex items-center gap-1 text-[12px] font-semibold px-2.5 py-1 rounded-full shrink-0 ${strengthBg} ${strengthColor}">
+                        ${arrowSvg}
+                        ${t.trendStrength}
+                      </span>
+                    </div>
+
+                    <div class="mt-3.5 text-[13px] text-[#6e6e73]">
+                      Trend change date: <span class="text-[#1d1d1f] font-medium">${formatTrendDate(t.trendChangeDate)}</span> @ <span class="text-[#1d1d1f] font-medium">&#8377;${Number(t.trendChangePrice).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                    </div>
+
+                    <div class="mt-4 pt-3.5 border-t border-[#eeeeef] flex items-end justify-between gap-3">
+                      <div class="flex items-end gap-7">
+                        <div>
+                          <div class="text-[11px] uppercase tracking-wider text-[#6e6e73]">Current Price</div>
+                          <div class="mt-0.5 text-[16px] font-semibold text-[#1d1d1f]">
+                            &#8377;${Number(s.price).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                            <span class="text-[11px] font-medium ${chgColor} ml-1">${chgSign}${Number(s.changePct || 0).toFixed(2)}%</span>
+                          </div>
+                        </div>
+                        <div>
+                          <div class="text-[11px] uppercase tracking-wider text-[#6e6e73]">Performance</div>
+                          <div class="mt-0.5 text-[16px] font-semibold ${perfColor}">${perfSign}${Number(t.trendPerfPct).toFixed(2)}%</div>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        data-trend-toggle="${s.id}"
+                        aria-label="Toggle details for ${s.ticker}"
+                        class="p-1.5 rounded-full hover:bg-[#f5f5f7] text-[#6e6e73] hover:text-[#1d1d1f] transition-transform ${isExpanded ? "rotate-180" : ""}"
+                      >
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                      </button>
+                    </div>
+                  </div>
+
+                  ${
+                    isExpanded
+                      ? `
+                    <div class="mt-4 pt-3.5 border-t border-[#eeeeef] space-y-3">
+                      <div class="grid grid-cols-4 gap-2 text-center bg-[#f5f5f7] rounded-xl p-2.5 text-[12px]">
+                        <div>
+                          <div class="text-[#6e6e73] text-[10px] uppercase">RS</div>
+                          <div class="font-semibold text-[#1d1d1f] mt-0.5">${s.rs}</div>
+                        </div>
+                        <div>
+                          <div class="text-[#6e6e73] text-[10px] uppercase">RSI(14)</div>
+                          <div class="font-semibold text-[#1d1d1f] mt-0.5">${s.rsi}</div>
+                        </div>
+                        <div>
+                          <div class="text-[#6e6e73] text-[10px] uppercase">Rel Vol</div>
+                          <div class="font-semibold text-[#1d1d1f] mt-0.5">${s.relVol}&times;</div>
+                        </div>
+                        <div>
+                          <div class="text-[#6e6e73] text-[10px] uppercase">Duration</div>
+                          <div class="font-semibold text-[#1d1d1f] mt-0.5">${t.trendDays}d</div>
+                        </div>
+                      </div>
+                      <div class="flex items-center justify-between gap-2">
+                        <button type="button" data-trend-chart="${s.id}" class="pill-btn text-[12px] px-3.5 py-1.5 flex-1">Inspect Chart &rarr;</button>
+                        <button type="button" data-trend-save="${s.id}" class="pill-btn-secondary text-[12px] px-3.5 py-1.5">${isSaved ? "Saved" : "+ Watchlist"}</button>
+                      </div>
+                    </div>
+                  `
+                      : ""
+                  }
+                </div>
+              `;
+            })
+            .join("");
+
+          grid.querySelectorAll("[data-trend-toggle]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const id = btn.getAttribute("data-trend-toggle");
+              if (expandedTrendIds.has(id)) expandedTrendIds.delete(id);
+              else expandedTrendIds.add(id);
+              renderTechnicalTrends();
+            });
+          });
+          grid.querySelectorAll("[data-trend-chart]").forEach((btn) => {
+            btn.addEventListener("click", () => focusStockInAnalyzer(btn.getAttribute("data-trend-chart")));
+          });
+          grid.querySelectorAll("[data-trend-save]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              toggleWatchlistItem(btn.getAttribute("data-trend-save"));
+              renderTechnicalTrends();
+            });
+          });
+        }
+
+        const loadMoreBtn = document.getElementById("trendsLoadMoreBtn");
+        const remaining = totalFiltered - shown.length;
+        if (remaining > 0) {
+          loadMoreBtn.classList.remove("hidden");
+          loadMoreBtn.textContent = `Show more (${remaining} remaining)`;
+        } else {
+          loadMoreBtn.classList.add("hidden");
+        }
+      }
+
+      document.getElementById("trendTabUptrend").addEventListener("click", () => {
+        activeTrendTab = "Uptrend";
+        activeTrendSub = "Bullish";
+        trendsVisibleLimit = 18;
+        renderTechnicalTrends();
+      });
+      document.getElementById("trendTabDowntrend").addEventListener("click", () => {
+        activeTrendTab = "Downtrend";
+        activeTrendSub = "Bearish";
+        trendsVisibleLimit = 18;
+        renderTechnicalTrends();
+      });
+      document.getElementById("trendSearchInput").addEventListener("input", () => {
+        trendsVisibleLimit = 18;
+        renderTechnicalTrends();
+      });
+      document.getElementById("trendExchangeFilter").addEventListener("change", () => {
+        trendsVisibleLimit = 18;
+        renderTechnicalTrends();
+      });
+      document.getElementById("trendSortSelect").addEventListener("change", () => {
+        trendsVisibleLimit = 18;
+        renderTechnicalTrends();
+      });
+      document.getElementById("trendsLoadMoreBtn").addEventListener("click", () => {
+        trendsVisibleLimit += 18;
+        renderTechnicalTrends();
       });
 
       ["authModal", "cycleGuideModal", "watchlistDrawer"].forEach((id) => {
@@ -2521,6 +2921,7 @@
       runAutopilot();
       renderAnalyzer();
       renderMarkupGrid();
+      renderTechnicalTrends();
       renderBreakouts();
       renderCustomScreens();
       renderSectorBreadth();
@@ -2546,6 +2947,7 @@
           runAutopilot();
           renderAnalyzer();
           renderMarkupGrid();
+          renderTechnicalTrends();
           renderBreakouts();
           renderCustomScreens();
           loadPatternPreset("cup");

@@ -642,7 +642,7 @@
           <div class="text-[12px] text-[#6e6e73] mt-0.5" id="heroUniverseSub">NSE cash &amp; F&amp;O stocks</div>
         </div>
         <div class="surface-card p-4 sm:p-5">
-          <div class="text-[12px] text-[#6e6e73]">Markup stage (sample)</div>
+          <div id="heroMarkupLabel" class="text-[12px] text-[#6e6e73]">Markup stage (sample)</div>
           <div class="mt-1 text-[22px] font-semibold tracking-tight text-[#28754e]" id="heroMarkupCount">6 setups</div>
           <div class="text-[12px] text-[#6e6e73] mt-0.5">Developing uptrends</div>
         </div>
@@ -707,9 +707,9 @@
                   <th class="py-3 px-4 font-medium">Stock</th>
                   <th class="py-3 px-3 font-medium">Stage</th>
                   <th class="py-3 px-3 font-medium text-right">Price (&#8377;)</th>
-                  <th class="py-3 px-3 font-medium text-right">RS</th>
-                  <th class="py-3 px-3 font-medium text-right">RSI (14)</th>
-                  <th class="py-3 px-3 font-medium text-right">Rel Vol</th>
+                  <th class="py-3 px-3 font-medium text-right"><span class="cursor-help underline decoration-dotted" title="Relative Strength (1–99 percentile): cross-sectional rank based on weighted 3-month (60%) and 6-month (40%) price return across the tracked universe.">RS</span></th>
+                  <th class="py-3 px-3 font-medium text-right"><span class="cursor-help underline decoration-dotted" title="14-day Wilder Relative Strength Index (0–100): measures recent momentum. 50–70 indicates constructive uptrend momentum; >75 is overbought.">RSI (14)</span></th>
+                  <th class="py-3 px-3 font-medium text-right"><span class="cursor-help underline decoration-dotted" title="Relative Volume: latest trading day's volume divided by the prior 20-day average daily volume. ≥1.5× indicates institutional volume expansion.">Rel Vol</span></th>
                   <th class="py-3 px-4 font-medium text-right">Action</th>
                 </tr>
               </thead>
@@ -1117,7 +1117,7 @@
             <p class="text-[13px] font-semibold uppercase tracking-wider text-[#28754e]">Portfolio Tracker</p>
             <h2 class="display-h2 mt-2">Track your holdings &amp; trend health.</h2>
             <p class="mt-4 text-[17px] text-[#6e6e73] leading-relaxed">
-              Add your NSE &amp; BSE holdings to track live EOD P&amp;L, sector exposure, and whether each position is in a healthy Uptrend or slipping into Downtrend. Saved privately in your browser.
+              Add your NSE &amp; BSE holdings to track latest-close unrealized P&amp;L, sector exposure, and whether each position is in an Uptrend or Downtrend. Stored locally in your browser only.
             </p>
           </div>
           <div class="flex flex-wrap items-center gap-2 shrink-0">
@@ -1127,6 +1127,7 @@
               <input id="ptImportCsvInput" type="file" accept=".csv,text/csv" class="hidden" />
             </label>
             <button id="ptExportCsvBtn" type="button" class="pill-btn-secondary text-[13px] px-4 py-2">Export CSV</button>
+            <button id="ptUndoClearBtn" type="button" class="pill-btn-secondary text-[13px] px-3.5 py-2 text-[#28754e] hidden">Undo clear</button>
             <button id="ptClearBtn" type="button" class="text-[13px] text-[#b42318] hover:underline px-2 py-2">Clear</button>
           </div>
         </div>
@@ -1154,6 +1155,9 @@
             <div id="ptDayPnlPct" class="text-[12px] font-medium text-[#6e6e73] mt-0.5">0.00%</div>
           </div>
         </div>
+        <p class="mt-3 text-[12px] text-[#6e6e73]">
+          <strong>P&amp;L assumptions:</strong> Gross unrealized P&amp;L based on latest unadjusted EOD closes (excludes brokerage fees, STT/GST, dividends, splits/bonuses &amp; realized trades). Holdings are stored in this browser's local storage only—use <strong>Export CSV</strong> to back up or move devices.
+        </p>
 
         <!-- Add / Edit Holding Form -->
         <form id="ptAddForm" class="mt-6 surface-card p-5 sm:p-6">
@@ -1251,11 +1255,11 @@
             <p class="text-[13px] font-semibold uppercase tracking-wider text-[#28754e]">Breakouts</p>
             <h2 class="display-h2 mt-2">Catch the move as it clears.</h2>
             <p class="mt-4 text-[17px] text-[#6e6e73] leading-relaxed">
-              Spot price clearing multi-week resistance backed by expanding volume (1.5&times; average or higher) so you don't chase extended moves.
+              Spot price clearing 20-day resistance on expanding volume: <strong>Range Breakouts</strong> trigger at &ge;1.3&times; avg volume, while <strong>High-Volume Breakouts</strong> meet &ge;1.5&times; avg volume.
             </p>
             <div class="mt-6 flex flex-wrap gap-2" id="breakoutFilterPills">
-              <button type="button" class="chip-btn active" data-bfilter="all">All Breakouts</button>
-              <button type="button" class="chip-btn" data-bfilter="vol15">Vol &ge; 1.5&times;</button>
+              <button type="button" class="chip-btn active" data-bfilter="all">All Breakouts (&ge; 1.3&times;)</button>
+              <button type="button" class="chip-btn" data-bfilter="vol15">High Vol (&ge; 1.5&times;)</button>
               <button type="button" class="chip-btn" data-bfilter="high52">Near 52W High</button>
             </div>
             <div id="breakoutList" class="mt-6 space-y-2.5"></div>
@@ -1399,8 +1403,8 @@
             <div class="flex items-start justify-between gap-4">
               <div>
                 <h3 class="display-h3">Market &amp; sectors</h3>
-                <p class="mt-2 text-[15px] text-[#6e6e73]">
-                  Percentage of NIFTY 500 constituents trading above their 50-day moving average. Click a sector to filter Custom Screens.
+                <p id="sectorBreadthSubtitle" class="mt-2 text-[15px] text-[#6e6e73]">
+                  Percentage of stocks trading above their 50-day moving average. Click a sector to filter Custom Screens.
                 </p>
               </div>
             </div>
@@ -1419,8 +1423,9 @@
                   <button type="button" class="port-mode-btn px-3 py-1 text-[12px] font-medium rounded-full text-[#6e6e73]" data-mode="defensive">Defensive</button>
                 </div>
               </div>
-              <p class="mt-2 text-[15px] text-[#6e6e73]">
-                Size swing positions by volatility and sector concentration so no single theme dominates your risk.
+              <p class="mt-2 text-[14px] text-[#6e6e73]">
+                <span class="inline-block text-[11px] font-semibold uppercase tracking-wide px-2 py-0.5 rounded-full bg-[#fef6e4] text-[#9a6700] mr-1.5">Illustrative presets</span>
+                Educational allocation models showing how swing exposure can be sized by volatility and sector caps.
               </p>
 
               <div class="mt-7 grid grid-cols-1 sm:grid-cols-2 gap-6 items-center">
@@ -1445,6 +1450,9 @@
                 <div id="portCashMetric" class="text-[16px] font-semibold text-[#28754e] mt-0.5">15%</div>
               </div>
             </div>
+            <p class="mt-3 text-[11.5px] text-[#6e6e73] leading-relaxed">
+              Model assumptions (illustrative, not personalized): 60-day annualized volatility lookback &middot; 3&ndash;6 month swing horizon &middot; Max sector cap shown above &middot; Unallocated cash earns 0% &middot; No stop-loss or brokerage slippage modeled.
+            </p>
           </div>
         </div>
       </div>
@@ -1606,7 +1614,7 @@
       </div>
       <div class="mt-8 pt-6 border-t border-[#eeeeef] text-[12px] text-[#6e6e73] leading-relaxed flex flex-col sm:flex-row justify-between gap-3">
         <span>&copy; 2026 TrendPilot Research. For educational and analytical research only—not SEBI-registered investment advice.</span>
-        <span>Illustrative sample dataset displayed.</span>
+        <span id="footerDataStatus">Illustrative sample dataset displayed (offline fallback).</span>
       </div>
     </div>
   </footer>
@@ -1982,7 +1990,7 @@
           cb.checked = liquidOnlyFilter;
         });
         document.getElementById("heroMarkupCount").textContent = `${STOCKS.filter((s) => s.stage === "Markup").length} setups`;
-        document.getElementById("heroBreakoutCount").textContent = `${STOCKS.filter((s) => s.breakout).length} active`;
+        document.getElementById("heroBreakoutCount").textContent = `${STOCKS.filter((s) => s.breakout && s.relVol >= 1.5).length} active`;
         populateSectorDropdowns();
         runAutopilot();
         renderAnalyzer();
@@ -2323,8 +2331,8 @@
         return series;
       }
 
-      function updateOhlcReadout(bar, prevClose) {
-        const pct = prevClose ? ((bar.c - prevClose) / prevClose) * 100 : 0;
+      function updateOhlcReadout(bar, prevClose, overridePct = null) {
+        const pct = typeof overridePct === "number" ? overridePct : (prevClose ? ((bar.c - prevClose) / prevClose) * 100 : 0);
         const sign = pct >= 0 ? "+" : "";
         const color = pct >= 0 ? "text-[#28754e]" : "text-[#b42318]";
         document.getElementById("chartOhlcReadout").innerHTML = `
@@ -2332,7 +2340,7 @@
           <span><span class="text-[#6e6e73]">H</span> ${bar.h.toFixed(2)}</span>
           <span><span class="text-[#6e6e73]">L</span> ${bar.l.toFixed(2)}</span>
           <span><span class="text-[#6e6e73]">C</span> ${bar.c.toFixed(2)}</span>
-          <span class="${color} font-semibold">${sign}${pct.toFixed(2)}%</span>
+          <span class="${color} font-semibold" title="Percentage change from previous session close">${sign}${pct.toFixed(2)}% <span class="text-[11px] font-normal text-[#6e6e73]">vs prev close</span></span>
           <span><span class="text-[#6e6e73]">Vol</span> ${bar.v.toFixed(2)} Cr</span>
         `;
       }
@@ -2373,7 +2381,8 @@
 
         // Build SVG
         const series = generateOhlcSeries(stock, selectedTimeframe);
-        updateOhlcReadout(series[series.length - 1], series[series.length - 2].c);
+        // Latest bar uses official EOD changePct so OHLC strip and summary match 100%
+        updateOhlcReadout(series[series.length - 1], series[series.length - 2].c, Number(stock.changePct || 0));
 
         const W = 720, H = 320, padL = 12, padR = 56, padT = 18, padB = 54;
         const plotW = W - padL - padR;
@@ -2472,7 +2481,8 @@
         svgEl.querySelectorAll(".chart-hit-bar").forEach((rect) => {
           rect.addEventListener("mouseenter", () => {
             const idx = Number(rect.getAttribute("data-idx"));
-            updateOhlcReadout(series[idx], idx > 0 ? series[idx - 1].c : series[idx].o);
+            const isLatest = idx === series.length - 1;
+            updateOhlcReadout(series[idx], idx > 0 ? series[idx - 1].c : series[idx].o, isLatest ? Number(stock.changePct || 0) : null);
           });
         });
       }
@@ -2578,7 +2588,11 @@
           return `
             <button type="button" class="breakout-pick-btn w-full text-left p-4 rounded-2xl border transition-all flex items-center justify-between ${active ? "bg-[#f5f5f7] border-[#1d1d1f]" : "bg-white border-[#dedee2] hover:border-[#6e6e73]"}" data-id="${s.id}">
               <div>
-                <div class="font-semibold text-[15px] text-[#1d1d1f]">${s.ticker} <span class="font-normal text-[#6e6e73] text-[13px]">· ${s.pattern}</span></div>
+                <div class="font-semibold text-[15px] text-[#1d1d1f]">
+                  ${s.ticker}
+                  <span class="font-normal text-[#6e6e73] text-[13px]">· ${s.pattern}</span>
+                  <span class="ml-1 text-[10px] font-semibold px-1.5 py-0.5 rounded-full ${s.relVol >= 1.5 ? "bg-[#e9f4ee] text-[#28754e]" : "bg-[#fef6e4] text-[#9a6700]"}">${s.relVol >= 1.5 ? "≥1.5× Vol" : "1.3–1.5× Vol"}</span>
+                </div>
                 <div class="text-[12px] text-[#6e6e73] mt-0.5">Resistance &#8377;${s.resistance} · RS ${s.rs}</div>
               </div>
               <div class="text-right">
@@ -2888,6 +2902,13 @@
           </button>
         `).join("");
 
+        const subEl = document.getElementById("sectorBreadthSubtitle");
+        if (subEl) {
+          const totalDenom = LIVE_SECTOR_BREADTH ? ALL_STOCKS.filter((s) => (s.avgTurnoverCr || 0) >= 0.25).length : STOCKS.length;
+          subEl.textContent = LIVE_SECTOR_BREADTH
+            ? `Percentage of NSE & BSE liquid stocks (≥ ₹0.25 Cr/day; n = ${totalDenom.toLocaleString("en-IN")}) trading above their 50-day moving average. Click a sector to filter Custom Screens.`
+            : `Percentage of sample stocks (n = ${totalDenom}) trading above their 50-day moving average. Click a sector to filter Custom Screens.`;
+        }
         if (list.length > 0) {
           const leader = list[0];
           const nameEl = document.getElementById("heroLeadingSectorName");
@@ -3385,8 +3406,8 @@
         const shown = filtered.slice(0, trendsVisibleLimit);
 
         document.getElementById("trendsStatusLine").textContent = q
-          ? `Found ${totalFiltered} matching stock${totalFiltered === 1 ? "" : "s"} across all trends for "${q}"`
-          : `Showing ${shown.length} of ${totalFiltered} ${activeTrendSub} stocks`;
+          ? `Found ${totalFiltered} matching stock${totalFiltered === 1 ? "" : "s"} for "${q}" — search checks all ${ALL_STOCKS.length.toLocaleString("en-IN")} NSE & BSE stocks across all trends${liquidOnlyFilter ? " (bypasses ₹0.25 Cr liquidity filter)" : ""}`
+          : `Showing ${shown.length} of ${totalFiltered} ${activeTrendSub} stocks (universe: ${enriched.length.toLocaleString("en-IN")})`;
 
         const grid = document.getElementById("trendsCardsGrid");
         if (shown.length === 0) {
@@ -3693,16 +3714,20 @@
           const asOf = payload.asOfDate || "";
           const heroBadge = document.getElementById("heroDataBadge");
           if (heroBadge) {
-            heroBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-[#28754e]"></span> Live EOD Data · NSE &amp; BSE UDiFF Bhavcopy · As of ${asOf} (unadjusted)`;
+            heroBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-[#28754e]"></span> Latest close · as of ${asOf} · NSE &amp; BSE UDiFF Bhavcopy (unadjusted)`;
           }
+          const hmLabel = document.getElementById("heroMarkupLabel");
+          if (hmLabel) hmLabel.textContent = "Markup stage (liquid)";
           const apProv = document.getElementById("autopilotProvenance");
-          if (apProv) apProv.textContent = `Source: Official NSE & BSE UDiFF Bhavcopy (unadjusted EOD closes as of ${asOf}). Click any row to inspect it in the Chart Analyzer.`;
+          if (apProv) apProv.textContent = `Latest close as of ${asOf} · Source: Official NSE & BSE UDiFF Bhavcopy (unadjusted — excludes dividends/splits). Click any row to inspect in Chart Analyzer.`;
           const chProv = document.getElementById("chartProvenance");
-          if (chProv) chProv.textContent = `EOD close as of ${asOf} · Source: NSE & BSE Bhavcopy (unadjusted; candlesticks reconstructed from EOD shape)`;
+          if (chProv) chProv.textContent = `Latest close as of ${asOf} · Source: NSE & BSE Bhavcopy (unadjusted; candlesticks reconstructed from EOD shape)`;
           const trProv = document.getElementById("trendsProvenance");
-          if (trProv) trProv.textContent = `As of ${asOf} (NSE & BSE unadjusted EOD) · 20-EMA vs 50-SMA crossover · Click any card for details`;
+          if (trProv) trProv.textContent = `Latest close as of ${asOf} (NSE/BSE unadjusted — excludes dividends, splits & bonuses) · Performance = close-to-close return from 20-EMA/50-SMA flip to latest close`;
           const ptDate = document.getElementById("ptAsOfDate");
-          if (ptDate) ptDate.textContent = `EOD close: ${asOf} (NSE/BSE)`;
+          if (ptDate) ptDate.textContent = `Latest close: ${asOf} (NSE/BSE)`;
+          const ftStatus = document.getElementById("footerDataStatus");
+          if (ftStatus) ftStatus.textContent = `Latest close as of ${asOf} (NSE & BSE Bhavcopy, unadjusted). Portfolio Optimizer presets & Draw-to-Scan sketches are illustrative demonstrations.`;
 
           applyUniverseFilter();
           if (typeof renderBrokerageNews === "function") renderBrokerageNews();
@@ -4441,13 +4466,26 @@
         reader.readAsText(file);
       });
 
+      let ptLastClearedBackup = null;
       document.getElementById("ptClearBtn").addEventListener("click", () => {
         if (ptHoldings.length === 0) return;
+        ptLastClearedBackup = ptHoldings.slice();
         ptHoldings = [];
         savePortfolioHoldings();
         resetPtForm();
         renderPortfolioTracker();
-        showToast("Portfolio cleared");
+        document.getElementById("ptUndoClearBtn").classList.remove("hidden");
+        showToast("Portfolio cleared — click Undo clear to restore");
+      });
+
+      document.getElementById("ptUndoClearBtn").addEventListener("click", () => {
+        if (!ptLastClearedBackup || ptLastClearedBackup.length === 0) return;
+        ptHoldings = ptLastClearedBackup.slice();
+        ptLastClearedBackup = null;
+        savePortfolioHoldings();
+        renderPortfolioTracker();
+        document.getElementById("ptUndoClearBtn").classList.add("hidden");
+        showToast("Portfolio restored");
       });
 
       renderPortfolioTracker();

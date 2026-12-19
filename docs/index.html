@@ -364,8 +364,8 @@
         <a href="#chart-analyzer" class="hover:text-[#1d1d1f] transition-colors">Chart Analyzer</a>
         <a href="#markup" class="hover:text-[#1d1d1f] transition-colors">Markup stocks</a>
         <a href="#trends" class="hover:text-[#1d1d1f] transition-colors">Technical Trends</a>
+        <a href="#brokerage-news" class="hover:text-[#1d1d1f] transition-colors">Brokerage News</a>
         <a href="#research" class="hover:text-[#1d1d1f] transition-colors">Research tools</a>
-        <a href="#membership" class="hover:text-[#1d1d1f] transition-colors">Pricing</a>
       </nav>
 
       <div class="hidden md:flex items-center gap-3 shrink-0">
@@ -398,6 +398,7 @@
         <a href="#chart-analyzer" class="mobile-nav-link py-1">Chart Analyzer</a>
         <a href="#markup" class="mobile-nav-link py-1">Markup stocks</a>
         <a href="#trends" class="mobile-nav-link py-1">Technical Trends</a>
+        <a href="#brokerage-news" class="mobile-nav-link py-1">Brokerage News</a>
         <a href="#research" class="mobile-nav-link py-1">Research tools</a>
         <a href="#membership" class="mobile-nav-link py-1">Pricing</a>
       </div>
@@ -843,6 +844,56 @@
         <div class="mt-8 text-center">
           <button id="trendsLoadMoreBtn" type="button" class="pill-btn-secondary text-[14px] px-6 py-2.5 hidden">
             Show more stocks
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Brokerage Reports & Analyst Calls Section -->
+    <section id="brokerage-news" class="border-t hairline">
+      <div class="max-w-6xl mx-auto px-5 sm:px-8 py-20 sm:py-28">
+        <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+          <div class="max-w-2xl">
+            <p class="text-[13px] font-semibold uppercase tracking-wider text-[#28754e]">Brokerage Reports</p>
+            <h2 class="display-h2 mt-2">Latest brokerage calls.</h2>
+            <p class="mt-4 text-[18px] text-[#6e6e73] leading-relaxed">
+              Daily Indian equity research calls, target prices, and rating updates from leading domestic &amp; global brokerages—linked directly to TrendPilot's chart analyzer.
+            </p>
+          </div>
+          <div id="newsUpdatedMeta" class="text-[12px] text-[#6e6e73] shrink-0"></div>
+        </div>
+
+        <!-- Rating Filter Pills + Search + Broker Dropdown -->
+        <div class="mt-8 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div class="flex flex-wrap items-center gap-2" id="newsRatingPills">
+            <button type="button" class="chip-btn news-rating-btn active" data-rating="All">All calls</button>
+            <button type="button" class="chip-btn news-rating-btn" data-rating="Buy">Buy</button>
+            <button type="button" class="chip-btn news-rating-btn" data-rating="Hold">Hold / Accumulate</button>
+            <button type="button" class="chip-btn news-rating-btn" data-rating="Sell">Sell</button>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2.5">
+            <input
+              id="newsSearchInput"
+              type="text"
+              placeholder="Search stock, broker, or headline..."
+              aria-label="Filter brokerage reports"
+              class="bg-white border border-[#dedee2] rounded-full px-4 py-2 text-[13px] text-[#1d1d1f] w-56 sm:w-64 focus:outline-none focus:border-[#1d1d1f]"
+            />
+            <select id="newsBrokerFilter" aria-label="Filter by brokerage house" class="bg-white border border-[#dedee2] rounded-full px-3.5 py-2 text-[13px] text-[#1d1d1f] focus:outline-none focus:border-[#1d1d1f]">
+              <option value="All">All brokerages</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="newsStatusLine" class="mt-4 text-[13px] text-[#6e6e73]">Loading latest brokerage reports...</div>
+
+        <!-- Brokerage Report Cards Grid -->
+        <div id="brokerageNewsGrid" class="mt-5 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+
+        <div class="mt-8 text-center">
+          <button id="newsLoadMoreBtn" type="button" class="pill-btn-secondary text-[14px] px-6 py-2.5 hidden">
+            Show more reports
           </button>
         </div>
       </div>
@@ -3171,6 +3222,7 @@
           if (univSubEl) univSubEl.textContent = `NSE & BSE · ${liqCount.toLocaleString("en-IN")} liquid`;
 
           applyUniverseFilter();
+          if (typeof renderBrokerageNews === "function") renderBrokerageNews();
           selectedAnalyzerId = STOCKS[0]?.id || ALL_STOCKS[0].id;
           const firstBreakout = STOCKS.find((s) => s.breakout);
           if (firstBreakout) selectedBreakoutId = firstBreakout.id;
@@ -3180,6 +3232,324 @@
           showToast(`Loaded ${ALL_STOCKS.length.toLocaleString("en-IN")} NSE/BSE stocks (${liqCount.toLocaleString("en-IN")} liquid · EOD ${payload.asOfDate || ""})`);
         } catch (err) {
           // Opened offline or no stocks.json yet — keep built-in sample dataset
+        }
+        // Auto-load live brokerage reports JSON (./data/brokerage_news.json)
+      let BROKERAGE_REPORTS = [];
+      let activeNewsRating = "All";
+      let newsVisibleLimit = 12;
+
+      function formatReportDate(isoStr) {
+        if (!isoStr) return "";
+        try {
+          const d = new Date(isoStr);
+          return d.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
+        } catch (e) {
+          return String(isoStr).slice(0, 10);
+        }
+      }
+
+      function populateBrokerDropdown() {
+        const sel = document.getElementById("newsBrokerFilter");
+        if (!sel) return;
+        const counts = {};
+        BROKERAGE_REPORTS.forEach((r) => {
+          const b = r.broker || "Brokerage Research";
+          counts[b] = (counts[b] || 0) + 1;
+        });
+        const sorted = Object.keys(counts).sort((a, b) => counts[b] - counts[a] || a.localeCompare(b));
+        sel.innerHTML = [
+          `<option value="All">All brokerages (${BROKERAGE_REPORTS.length})</option>`,
+          ...sorted.map((b) => `<option value="${b}">${b} (${counts[b]})</option>`),
+        ].join("");
+      }
+
+      function renderBrokerageNews() {
+        const grid = document.getElementById("brokerageNewsGrid");
+        const statusEl = document.getElementById("newsStatusLine");
+        const loadMoreBtn = document.getElementById("newsLoadMoreBtn");
+        if (!grid) return;
+
+        if (BROKERAGE_REPORTS.length === 0) {
+          statusEl.textContent = "No brokerage reports loaded yet.";
+          grid.innerHTML = `<div class="col-span-full surface-card p-8 text-center text-[14px] text-[#6e6e73]">Brokerage reports refresh automatically with each EOD pipeline run.</div>`;
+          loadMoreBtn.classList.add("hidden");
+          return;
+        }
+
+        const q = (document.getElementById("newsSearchInput").value || "").trim().toLowerCase();
+        const broker = document.getElementById("newsBrokerFilter").value || "All";
+
+        const filtered = BROKERAGE_REPORTS.filter((r) => {
+          if (activeNewsRating !== "All" && r.rating !== activeNewsRating) return false;
+          if (broker !== "All" && r.broker !== broker) return false;
+          if (q) {
+            const hay = `${r.title || ""} ${r.broker || ""} ${r.source || ""} ${r.ticker || ""}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+
+        const shown = filtered.slice(0, newsVisibleLimit);
+        statusEl.textContent = `Showing ${shown.length} of ${filtered.length} brokerage report${filtered.length === 1 ? "" : "s"}`;
+
+        if (shown.length === 0) {
+          grid.innerHTML = `<div class="col-span-full surface-card p-8 text-center text-[14px] text-[#6e6e73]">No brokerage reports matched your current filter. Try selecting "All calls" or clearing the search box.</div>`;
+        } else {
+          grid.innerHTML = shown
+            .map((r) => {
+              const rCls =
+                r.rating === "Buy"
+                  ? "bg-[#e9f4ee] text-[#28754e]"
+                  : r.rating === "Sell"
+                  ? "bg-[#fdecec] text-[#b42318]"
+                  : r.rating === "Hold"
+                  ? "bg-[#fef6e4] text-[#9a6700]"
+                  : "bg-[#f5f5f7] text-[#6e6e73]";
+              const hasStock = r.ticker && ALL_STOCKS.some((s) => s.id === r.ticker);
+              return `
+                <article class="trend-card p-5 flex flex-col justify-between gap-4">
+                  <div>
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <span class="text-[11px] font-semibold uppercase tracking-wide px-2.5 py-0.5 rounded-full ${rCls}">${r.rating || "Report"}</span>
+                      <span class="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-[#f5f5f7] text-[#1d1d1f]">${r.broker || "Brokerage Research"}</span>
+                      ${r.targetPrice ? `<span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full border border-[#dedee2] text-[#1d1d1f]">TP ${r.targetPrice}</span>` : ""}
+                    </div>
+                    <a
+                      href="${r.url}"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="mt-3 block text-[15px] font-semibold leading-snug text-[#1d1d1f] hover:text-[#28754e] transition-colors"
+                    >
+                      ${r.title}
+                    </a>
+                  </div>
+                  <div class="pt-3 border-t border-[#eeeeef] flex items-center justify-between gap-2 text-[12px] text-[#6e6e73]">
+                    <span class="truncate">${r.source || "Market News"} &middot; ${formatReportDate(r.publishedAt)}</span>
+                    <div class="flex items-center gap-2 shrink-0">
+                      ${hasStock ? `<button type="button" data-news-chart="${r.ticker}" class="font-semibold text-[#1d1d1f] hover:underline">Chart: ${r.ticker} &rarr;</button>` : ""}
+                      <a href="${r.url}" target="_blank" rel="noopener noreferrer" class="font-medium text-[#28754e] hover:underline">Read &nearr;</a>
+                    </div>
+                  </div>
+                </article>
+              `;
+            })
+            .join("");
+
+          grid.querySelectorAll("[data-news-chart]").forEach((btn) => {
+            btn.addEventListener("click", () => focusStockInAnalyzer(btn.getAttribute("data-news-chart")));
+          });
+        }
+
+        const remaining = filtered.length - shown.length;
+        if (remaining > 0) {
+          loadMoreBtn.classList.remove("hidden");
+          loadMoreBtn.textContent = `Show more (${remaining} remaining)`;
+        } else {
+          loadMoreBtn.classList.add("hidden");
+        }
+      }
+
+      document.querySelectorAll(".news-rating-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          activeNewsRating = btn.getAttribute("data-rating");
+          newsVisibleLimit = 12;
+          document.querySelectorAll(".news-rating-btn").forEach((b) => b.classList.toggle("active", b === btn));
+          renderBrokerageNews();
+        });
+      });
+      document.getElementById("newsSearchInput").addEventListener("input", () => {
+        newsVisibleLimit = 12;
+        renderBrokerageNews();
+      });
+      document.getElementById("newsBrokerFilter").addEventListener("change", () => {
+        newsVisibleLimit = 12;
+        renderBrokerageNews();
+      });
+      document.getElementById("newsLoadMoreBtn").addEventListener("click", () => {
+        newsVisibleLimit += 12;
+        renderBrokerageNews();
+      });
+
+      (async function loadBrokerageNewsJson() {
+        try {
+          const resp = await fetch("./data/brokerage_news.json", { cache: "no-store" });
+          if (!resp.ok) {
+            renderBrokerageNews();
+            return;
+          }
+          const payload = await resp.json();
+          if (payload && Array.isArray(payload.reports)) {
+            BROKERAGE_REPORTS = payload.reports;
+            const metaEl = document.getElementById("newsUpdatedMeta");
+            if (metaEl && payload.generatedAtUtc) {
+              metaEl.textContent = `Updated ${formatReportDate(payload.generatedAtUtc)} · ${BROKERAGE_REPORTS.length} reports`;
+            }
+            populateBrokerDropdown();
+          }
+          renderBrokerageNews();
+        } catch (err) {
+          renderBrokerageNews();
+        }
+      })();
+
+    })();
+
+      // Auto-load live brokerage reports JSON (./data/brokerage_news.json)
+      let BROKERAGE_REPORTS = [];
+      let activeNewsRating = "All";
+      let newsVisibleLimit = 12;
+
+      function formatReportDate(isoStr) {
+        if (!isoStr) return "";
+        try {
+          const d = new Date(isoStr);
+          return d.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
+        } catch (e) {
+          return String(isoStr).slice(0, 10);
+        }
+      }
+
+      function populateBrokerDropdown() {
+        const sel = document.getElementById("newsBrokerFilter");
+        if (!sel) return;
+        const counts = {};
+        BROKERAGE_REPORTS.forEach((r) => {
+          const b = r.broker || "Brokerage Research";
+          counts[b] = (counts[b] || 0) + 1;
+        });
+        const sorted = Object.keys(counts).sort((a, b) => counts[b] - counts[a] || a.localeCompare(b));
+        sel.innerHTML = [
+          `<option value="All">All brokerages (${BROKERAGE_REPORTS.length})</option>`,
+          ...sorted.map((b) => `<option value="${b}">${b} (${counts[b]})</option>`),
+        ].join("");
+      }
+
+      function renderBrokerageNews() {
+        const grid = document.getElementById("brokerageNewsGrid");
+        const statusEl = document.getElementById("newsStatusLine");
+        const loadMoreBtn = document.getElementById("newsLoadMoreBtn");
+        if (!grid) return;
+
+        if (BROKERAGE_REPORTS.length === 0) {
+          statusEl.textContent = "No brokerage reports loaded yet.";
+          grid.innerHTML = `<div class="col-span-full surface-card p-8 text-center text-[14px] text-[#6e6e73]">Brokerage reports refresh automatically with each EOD pipeline run.</div>`;
+          loadMoreBtn.classList.add("hidden");
+          return;
+        }
+
+        const q = (document.getElementById("newsSearchInput").value || "").trim().toLowerCase();
+        const broker = document.getElementById("newsBrokerFilter").value || "All";
+
+        const filtered = BROKERAGE_REPORTS.filter((r) => {
+          if (activeNewsRating !== "All" && r.rating !== activeNewsRating) return false;
+          if (broker !== "All" && r.broker !== broker) return false;
+          if (q) {
+            const hay = `${r.title || ""} ${r.broker || ""} ${r.source || ""} ${r.ticker || ""}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+
+        const shown = filtered.slice(0, newsVisibleLimit);
+        statusEl.textContent = `Showing ${shown.length} of ${filtered.length} brokerage report${filtered.length === 1 ? "" : "s"}`;
+
+        if (shown.length === 0) {
+          grid.innerHTML = `<div class="col-span-full surface-card p-8 text-center text-[14px] text-[#6e6e73]">No brokerage reports matched your current filter. Try selecting "All calls" or clearing the search box.</div>`;
+        } else {
+          grid.innerHTML = shown
+            .map((r) => {
+              const rCls =
+                r.rating === "Buy"
+                  ? "bg-[#e9f4ee] text-[#28754e]"
+                  : r.rating === "Sell"
+                  ? "bg-[#fdecec] text-[#b42318]"
+                  : r.rating === "Hold"
+                  ? "bg-[#fef6e4] text-[#9a6700]"
+                  : "bg-[#f5f5f7] text-[#6e6e73]";
+              const hasStock = r.ticker && ALL_STOCKS.some((s) => s.id === r.ticker);
+              return `
+                <article class="trend-card p-5 flex flex-col justify-between gap-4">
+                  <div>
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <span class="text-[11px] font-semibold uppercase tracking-wide px-2.5 py-0.5 rounded-full ${rCls}">${r.rating || "Report"}</span>
+                      <span class="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-[#f5f5f7] text-[#1d1d1f]">${r.broker || "Brokerage Research"}</span>
+                      ${r.targetPrice ? `<span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full border border-[#dedee2] text-[#1d1d1f]">TP ${r.targetPrice}</span>` : ""}
+                    </div>
+                    <a
+                      href="${r.url}"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="mt-3 block text-[15px] font-semibold leading-snug text-[#1d1d1f] hover:text-[#28754e] transition-colors"
+                    >
+                      ${r.title}
+                    </a>
+                  </div>
+                  <div class="pt-3 border-t border-[#eeeeef] flex items-center justify-between gap-2 text-[12px] text-[#6e6e73]">
+                    <span class="truncate">${r.source || "Market News"} &middot; ${formatReportDate(r.publishedAt)}</span>
+                    <div class="flex items-center gap-2 shrink-0">
+                      ${hasStock ? `<button type="button" data-news-chart="${r.ticker}" class="font-semibold text-[#1d1d1f] hover:underline">Chart: ${r.ticker} &rarr;</button>` : ""}
+                      <a href="${r.url}" target="_blank" rel="noopener noreferrer" class="font-medium text-[#28754e] hover:underline">Read &nearr;</a>
+                    </div>
+                  </div>
+                </article>
+              `;
+            })
+            .join("");
+
+          grid.querySelectorAll("[data-news-chart]").forEach((btn) => {
+            btn.addEventListener("click", () => focusStockInAnalyzer(btn.getAttribute("data-news-chart")));
+          });
+        }
+
+        const remaining = filtered.length - shown.length;
+        if (remaining > 0) {
+          loadMoreBtn.classList.remove("hidden");
+          loadMoreBtn.textContent = `Show more (${remaining} remaining)`;
+        } else {
+          loadMoreBtn.classList.add("hidden");
+        }
+      }
+
+      document.querySelectorAll(".news-rating-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          activeNewsRating = btn.getAttribute("data-rating");
+          newsVisibleLimit = 12;
+          document.querySelectorAll(".news-rating-btn").forEach((b) => b.classList.toggle("active", b === btn));
+          renderBrokerageNews();
+        });
+      });
+      document.getElementById("newsSearchInput").addEventListener("input", () => {
+        newsVisibleLimit = 12;
+        renderBrokerageNews();
+      });
+      document.getElementById("newsBrokerFilter").addEventListener("change", () => {
+        newsVisibleLimit = 12;
+        renderBrokerageNews();
+      });
+      document.getElementById("newsLoadMoreBtn").addEventListener("click", () => {
+        newsVisibleLimit += 12;
+        renderBrokerageNews();
+      });
+
+      (async function loadBrokerageNewsJson() {
+        try {
+          const resp = await fetch("./data/brokerage_news.json", { cache: "no-store" });
+          if (!resp.ok) {
+            renderBrokerageNews();
+            return;
+          }
+          const payload = await resp.json();
+          if (payload && Array.isArray(payload.reports)) {
+            BROKERAGE_REPORTS = payload.reports;
+            const metaEl = document.getElementById("newsUpdatedMeta");
+            if (metaEl && payload.generatedAtUtc) {
+              metaEl.textContent = `Updated ${formatReportDate(payload.generatedAtUtc)} · ${BROKERAGE_REPORTS.length} reports`;
+            }
+            populateBrokerDropdown();
+          }
+          renderBrokerageNews();
+        } catch (err) {
+          renderBrokerageNews();
         }
       })();
 

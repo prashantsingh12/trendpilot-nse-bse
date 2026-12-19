@@ -445,9 +445,9 @@
   <main id="top">
     <!-- Hero Section -->
     <section data-tab-panel="overview" class="max-w-6xl mx-auto px-5 sm:px-8 pt-10 sm:pt-14 pb-10 sm:pb-12 text-center">
-      <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#f5f5f7] text-[12px] font-medium text-[#6e6e73] mb-7">
+      <div id="heroDataBadge" class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#f5f5f7] text-[12px] font-medium text-[#6e6e73] mb-7">
         <span class="w-2 h-2 rounded-full bg-[#28754e]"></span>
-        Swing trading research for Indian equities · Illustrative NIFTY 500 workspace
+        Swing trading research for Indian equities · Illustrative sample workspace (offline fallback)
       </div>
       <h1 class="display-h1 max-w-4xl mx-auto">Built for swing traders.</h1>
       <p class="mt-6 text-[18px] sm:text-[21px] leading-relaxed text-[#6e6e73] max-w-2xl mx-auto">
@@ -542,7 +542,7 @@
               <tbody id="autopilotTableBody" class="divide-y divide-[#eeeeef] text-[14px]"></tbody>
             </table>
           </div>
-          <p class="mt-3 text-[12px] text-[#6e6e73]">Illustrative sample NIFTY 500 dataset for screening workflow demonstration. Click any row to inspect it in the Chart Analyzer.</p>
+          <p id="autopilotProvenance" class="mt-3 text-[12px] text-[#6e6e73]">Illustrative sample dataset (offline fallback). Click any row to inspect it in the Chart Analyzer.</p>
         </div>
 
         <!-- 3-Column Feature Row -->
@@ -605,6 +605,7 @@
                   <span id="chartStageBadge" class="focus-badge"></span>
                 </div>
                 <div id="chartCompanyMeta" class="text-[13px] text-[#6e6e73] mt-0.5"></div>
+                <div id="chartProvenance" class="text-[11px] text-[#6e6e73] mt-0.5">Illustrative sample EOD data</div>
               </div>
 
               <!-- Timeframes -->
@@ -621,9 +622,9 @@
             <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
               <div id="chartOhlcReadout" class="text-[12px] sm:text-[13px] font-mono text-[#1d1d1f] flex flex-wrap gap-x-3 gap-y-1"></div>
               <div class="flex flex-wrap items-center gap-2">
-                <button id="togglePatternsBtn" type="button" class="toggle-pill active">Patterns</button>
-                <button id="toggleLevelsBtn" type="button" class="toggle-pill active">Support and trendlines</button>
-                <button id="toggleDmaBtn" type="button" class="toggle-pill active">50 DMA</button>
+                <button id="togglePatternsBtn" type="button" aria-pressed="true" class="toggle-pill active">Patterns</button>
+                <button id="toggleLevelsBtn" type="button" aria-pressed="true" class="toggle-pill active">Support and trendlines</button>
+                <button id="toggleDmaBtn" type="button" aria-pressed="true" class="toggle-pill active">50 DMA</button>
               </div>
             </div>
 
@@ -631,6 +632,7 @@
             <div class="mt-4 relative w-full h-[300px] sm:h-[340px] select-none">
               <svg id="analyzerSvg" viewBox="0 0 720 320" class="w-full h-full overflow-visible" role="img" aria-label="Interactive daily stock chart"></svg>
             </div>
+            <div id="analyzerA11ySummary" aria-live="polite" class="mt-3 px-3.5 py-2.5 rounded-xl bg-[#f5f5f7] text-[12px] text-[#6e6e73] leading-relaxed"></div>
             <div class="mt-2 flex items-center justify-between text-[12px] text-[#6e6e73]">
               <span>Hover or tap bars to inspect OHLC &amp; volume</span>
               <button id="chartWatchlistBtn" type="button" class="font-medium text-[#1d1d1f] hover:underline">+ Add to watchlist</button>
@@ -868,7 +870,7 @@
 
         <div class="mt-4 flex flex-wrap items-center justify-between gap-2 text-[13px] text-[#6e6e73]">
           <span id="trendsStatusLine">Showing Bullish stocks</span>
-          <span class="text-[12px]">Trend flip defined by 20-EMA crossing 50-SMA on daily EOD closes · Click any card for details</span>
+          <span id="trendsProvenance" class="text-[12px]">Trend flip: 20-EMA vs 50-SMA on unadjusted daily EOD closes · Click any card for details</span>
         </div>
 
         <!-- 3-Column Moneycontrol-style Cards Grid -->
@@ -1129,14 +1131,15 @@
             </div>
 
             <div class="relative bg-white rounded-2xl border border-[#dedee2] overflow-hidden">
-              <canvas id="drawCanvas" class="draw-canvas w-full h-[260px] sm:h-[300px] block"></canvas>
+              <canvas id="drawCanvas" role="img" aria-label="Freehand price pattern sketch canvas. Keyboard users can choose a pattern preset button above instead of drawing." class="draw-canvas w-full h-[260px] sm:h-[300px] block"></canvas>
               <div id="drawHintOverlay" class="pointer-events-none absolute inset-0 flex items-center justify-center text-[14px] text-[#6e6e73]">
                 Draw a price curve left-to-right, or click a pattern preset above
               </div>
             </div>
+            <p class="mt-2.5 text-[12px] text-[#6e6e73]">Keyboard &amp; screen-reader alternative: use the pattern preset buttons above (Cup and handle, Ascending base, Double bottom) to scan without drawing.</p>
           </div>
 
-          <div class="lg:col-span-5 bg-white border border-[#dedee2] rounded-[20px] p-5 sm:p-6">
+          <div class="lg:col-span-5 bg-white border border-[#dedee2] rounded-[20px] p-5 sm:p-6" role="region" aria-label="Closest shape matches" aria-live="polite">
             <div class="flex items-center justify-between pb-3 border-b border-[#eeeeef]">
               <span class="text-[15px] font-semibold text-[#1d1d1f]">Closest shape matches</span>
               <span id="drawStatusBadge" class="text-[12px] text-[#6e6e73]">Cup and handle</span>
@@ -1317,6 +1320,9 @@
                 <span id="premiumPrice" class="text-[44px] font-semibold tracking-tight text-[#1d1d1f]">&#8377;399</span>
                 <span id="premiumPeriod" class="text-[14px] text-[#6e6e73]">/ month</span>
               </div>
+              <p id="premiumBillingNote" class="mt-2 text-[12.5px] leading-relaxed text-[#6e6e73]">
+                Billed &#8377;399 + 18% GST (&#8377;470.82/mo) &middot; 7-day free trial &middot; Auto-renews monthly, cancel anytime.
+              </p>
               <p class="mt-3 text-[15px] text-[#6e6e73]">Everything built for disciplined swing-trading research in Indian equities.</p>
               <ul class="mt-6 space-y-3 text-[14px] text-[#1d1d1f]">
                 <li class="flex items-center gap-2.5"><span class="text-[#28754e] font-bold">&#10003;</span> Autopilot plain-English screening</li>
@@ -2001,14 +2007,40 @@
         let above50 = text.includes("50 dma") || text.includes("50-dma");
         if (above50) rules.push("Price > 50-DMA");
 
-        const univLabel = liquidOnlyFilter ? `Universe: NSE & BSE Liquid (${STOCKS.length})` : `Universe: All NSE & BSE (${STOCKS.length})`;
+        // Universe detection — honor explicit universe requests or flag unsupported ones transparently
+        let universePool = STOCKS;
+        let univLabel = liquidOnlyFilter ? `Universe: NSE & BSE Liquid (${STOCKS.length})` : `Universe: All NSE & BSE (${STOCKS.length})`;
+        let universeWarning = null;
+
+        if (/\bnifty\s*500\b/.test(text)) {
+          const hasN500Flag = ALL_STOCKS.some((s) => s.inNifty500 === true);
+          if (hasN500Flag) {
+            universePool = ALL_STOCKS.filter((s) => s.inNifty500 === true);
+            univLabel = `Universe: NIFTY 500 (${universePool.length})`;
+          } else {
+            univLabel = `Universe: Sample NIFTY 500 (${STOCKS.length})`;
+          }
+        } else if (/\bnse\b/.test(text) && !/\bbse\b/.test(text)) {
+          universePool = STOCKS.filter((s) => (s.exchange || "NSE").toUpperCase() === "NSE");
+          univLabel = `Universe: NSE (${universePool.length})`;
+        } else if (/\bbse\b/.test(text) && !/\bnse\b/.test(text)) {
+          universePool = STOCKS.filter((s) => (s.exchange || "NSE").toUpperCase() === "BSE");
+          univLabel = `Universe: BSE (${universePool.length})`;
+        } else {
+          const unsupportedMatch = text.match(/\b(nifty\s*50|nifty\s*bank|bank\s*nifty|sensex|smallcap\s*\d*|midcap\s*\d*|f&o)\b/i);
+          if (unsupportedMatch) {
+            universeWarning = `Note: "${unsupportedMatch[0].toUpperCase()}" index isn't filtered separately — showing ${liquidOnlyFilter ? "NSE & BSE Liquid" : "All NSE & BSE"}`;
+          }
+        }
+
         if (rules.length === 0) {
           rules.push(univLabel, "Sort: Relative Strength ↓");
         } else {
           rules.unshift(univLabel);
         }
+        if (universeWarning) rules.push(`⚠ ${universeWarning}`);
 
-        const filtered = STOCKS.filter((s) => {
+        const filtered = universePool.filter((s) => {
           if (stage && s.stage !== stage) return false;
           if (sectorRegex && !sectorRegex.test(s.sector || "")) return false;
           if (s.rsi < rsiMin || s.rsi > rsiMax) return false;
@@ -2028,7 +2060,13 @@
 
         const rulesEl = document.getElementById("autopilotRules");
         rulesEl.innerHTML = rules
-          .map((r) => `<span class="px-2.5 py-1 rounded-full bg-white border border-[#dedee2] text-[#1d1d1f] font-medium">${r}</span>`)
+          .map((r) => {
+            const isWarn = r.startsWith("⚠");
+            const cls = isWarn
+              ? "px-2.5 py-1 rounded-full bg-[#fef6e4] border border-[#f0d599] text-[#9a6700] font-medium"
+              : "px-2.5 py-1 rounded-full bg-white border border-[#dedee2] text-[#1d1d1f] font-medium";
+            return `<span class="${cls}">${r}</span>`;
+          })
           .join("");
 
         document.getElementById("autopilotMatchCount").textContent =
@@ -2243,6 +2281,18 @@
 
         const svgEl = document.getElementById("analyzerSvg");
         svgEl.innerHTML = svg;
+
+        // Accessible plain-text summary of chart data for keyboard & screen-reader users
+        const a11yEl = document.getElementById("analyzerA11ySummary");
+        if (a11yEl) {
+          const tInfo = getNormalizedTrend(stock);
+          a11yEl.textContent =
+            `Chart summary for ${stock.ticker} (${stock.exchange || "NSE"}): Latest EOD close ₹${Number(stock.price).toLocaleString("en-IN", { minimumFractionDigits: 2 })} ` +
+            `(${stock.changePct >= 0 ? "+" : ""}${Number(stock.changePct || 0).toFixed(2)}%), Stage: ${stock.stage}, Technical Trend: ${tInfo.trendStrength} ` +
+            `(since ${formatTrendDate(tInfo.trendChangeDate)}, ${tInfo.trendPerfPct >= 0 ? "+" : ""}${Number(tInfo.trendPerfPct).toFixed(1)}%), ` +
+            `50-DMA distance: ${stock.dma50Pct >= 0 ? "+" : ""}${stock.dma50Pct}%, Support: ₹${Number(stock.support).toLocaleString("en-IN")}, ` +
+            `Resistance: ₹${Number(stock.resistance).toLocaleString("en-IN")}, RS: ${stock.rs}, RSI(14): ${stock.rsi}.`;
+        }
 
         // Attach hover listeners on hit bars
         svgEl.querySelectorAll(".chart-hit-bar").forEach((rect) => {
@@ -2835,16 +2885,19 @@
       document.getElementById("togglePatternsBtn").addEventListener("click", (e) => {
         showPatterns = !showPatterns;
         e.currentTarget.classList.toggle("active", showPatterns);
+        e.currentTarget.setAttribute("aria-pressed", String(showPatterns));
         renderAnalyzer();
       });
       document.getElementById("toggleLevelsBtn").addEventListener("click", (e) => {
         showLevels = !showLevels;
         e.currentTarget.classList.toggle("active", showLevels);
+        e.currentTarget.setAttribute("aria-pressed", String(showLevels));
         renderAnalyzer();
       });
       document.getElementById("toggleDmaBtn").addEventListener("click", (e) => {
         showDma = !showDma;
         e.currentTarget.classList.toggle("active", showDma);
+        e.currentTarget.setAttribute("aria-pressed", String(showDma));
         renderAnalyzer();
       });
       document.getElementById("chartWatchlistBtn").addEventListener("click", () => {
@@ -2942,6 +2995,8 @@
         document.getElementById("billAnnualBtn").className = "px-4 py-1.5 rounded-full text-[13px] font-medium text-[#6e6e73]";
         document.getElementById("premiumPrice").textContent = "₹399";
         document.getElementById("premiumPeriod").textContent = "/ month";
+        document.getElementById("premiumBillingNote").textContent =
+          "Billed ₹399 + 18% GST (₹470.82/mo) · 7-day free trial · Auto-renews monthly, cancel anytime.";
       });
       document.getElementById("billAnnualBtn").addEventListener("click", () => {
         billingMode = "annual";
@@ -2949,6 +3004,8 @@
         document.getElementById("billMonthlyBtn").className = "px-4 py-1.5 rounded-full text-[13px] font-medium text-[#6e6e73]";
         document.getElementById("premiumPrice").textContent = "₹3,999";
         document.getElementById("premiumPeriod").textContent = "/ 13 months";
+        document.getElementById("premiumBillingNote").textContent =
+          "Billed ₹3,999 + 18% GST (₹4,718.82 total) once for 13 months · ₹308/mo effective (Save 23% vs ₹5,187) · 7-day free trial · Auto-renews annually unless cancelled.";
       });
       document.querySelectorAll(".plan-select-btn").forEach((btn) => {
         btn.addEventListener("click", () => {
@@ -3458,6 +3515,21 @@
           if (univCountEl) univCountEl.textContent = `${ALL_STOCKS.length.toLocaleString("en-IN")} stocks`;
           if (univSubEl) univSubEl.textContent = `NSE & BSE · ${liqCount.toLocaleString("en-IN")} liquid`;
 
+          // Update live data provenance badges across every data section
+          const asOf = payload.asOfDate || "";
+          const heroBadge = document.getElementById("heroDataBadge");
+          if (heroBadge) {
+            heroBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-[#28754e]"></span> Live EOD Data · NSE &amp; BSE UDiFF Bhavcopy · As of ${asOf} (unadjusted)`;
+          }
+          const apProv = document.getElementById("autopilotProvenance");
+          if (apProv) apProv.textContent = `Source: Official NSE & BSE UDiFF Bhavcopy (unadjusted EOD closes as of ${asOf}). Click any row to inspect it in the Chart Analyzer.`;
+          const chProv = document.getElementById("chartProvenance");
+          if (chProv) chProv.textContent = `EOD close as of ${asOf} · Source: NSE & BSE Bhavcopy (unadjusted; candlesticks reconstructed from EOD shape)`;
+          const trProv = document.getElementById("trendsProvenance");
+          if (trProv) trProv.textContent = `As of ${asOf} (NSE & BSE unadjusted EOD) · 20-EMA vs 50-SMA crossover · Click any card for details`;
+          const ptDate = document.getElementById("ptAsOfDate");
+          if (ptDate) ptDate.textContent = `EOD close: ${asOf} (NSE/BSE)`;
+
           applyUniverseFilter();
           if (typeof renderBrokerageNews === "function") renderBrokerageNews();
           if (typeof renderPortfolioTracker === "function") renderPortfolioTracker();
@@ -3528,7 +3600,10 @@
         });
 
         const shown = filtered.slice(0, newsVisibleLimit);
-        statusEl.textContent = `Showing ${shown.length} of ${filtered.length} brokerage report${filtered.length === 1 ? "" : "s"}`;
+        statusEl.textContent =
+          filtered.length === BROKERAGE_REPORTS.length
+            ? `Showing ${shown.length} of ${filtered.length} brokerage report${filtered.length === 1 ? "" : "s"}`
+            : `Showing ${shown.length} of ${filtered.length} matching (${BROKERAGE_REPORTS.length} total in feed)`;
 
         if (shown.length === 0) {
           grid.innerHTML = `<div class="col-span-full surface-card p-8 text-center text-[14px] text-[#6e6e73]">No brokerage reports matched your current filter. Try selecting "All calls" or clearing the search box.</div>`;
@@ -3619,8 +3694,14 @@
           if (payload && Array.isArray(payload.reports)) {
             BROKERAGE_REPORTS = payload.reports;
             const metaEl = document.getElementById("newsUpdatedMeta");
-            if (metaEl && payload.generatedAtUtc) {
-              metaEl.textContent = `Updated ${formatReportDate(payload.generatedAtUtc)} · ${BROKERAGE_REPORTS.length} reports`;
+            if (metaEl) {
+              const latestPub = payload.latestReportAt || (BROKERAGE_REPORTS[0] && BROKERAGE_REPORTS[0].publishedAt);
+              const syncedAt = payload.generatedAtUtc;
+              const parts = [];
+              if (latestPub) parts.push(`Latest report: ${formatReportDate(latestPub)}`);
+              if (syncedAt) parts.push(`Feed synced: ${formatReportDate(syncedAt)}`);
+              parts.push(`${BROKERAGE_REPORTS.length} reports`);
+              metaEl.textContent = parts.join(" · ");
             }
             populateBrokerDropdown();
           }
@@ -3689,7 +3770,10 @@
         });
 
         const shown = filtered.slice(0, newsVisibleLimit);
-        statusEl.textContent = `Showing ${shown.length} of ${filtered.length} brokerage report${filtered.length === 1 ? "" : "s"}`;
+        statusEl.textContent =
+          filtered.length === BROKERAGE_REPORTS.length
+            ? `Showing ${shown.length} of ${filtered.length} brokerage report${filtered.length === 1 ? "" : "s"}`
+            : `Showing ${shown.length} of ${filtered.length} matching (${BROKERAGE_REPORTS.length} total in feed)`;
 
         if (shown.length === 0) {
           grid.innerHTML = `<div class="col-span-full surface-card p-8 text-center text-[14px] text-[#6e6e73]">No brokerage reports matched your current filter. Try selecting "All calls" or clearing the search box.</div>`;
@@ -3780,8 +3864,14 @@
           if (payload && Array.isArray(payload.reports)) {
             BROKERAGE_REPORTS = payload.reports;
             const metaEl = document.getElementById("newsUpdatedMeta");
-            if (metaEl && payload.generatedAtUtc) {
-              metaEl.textContent = `Updated ${formatReportDate(payload.generatedAtUtc)} · ${BROKERAGE_REPORTS.length} reports`;
+            if (metaEl) {
+              const latestPub = payload.latestReportAt || (BROKERAGE_REPORTS[0] && BROKERAGE_REPORTS[0].publishedAt);
+              const syncedAt = payload.generatedAtUtc;
+              const parts = [];
+              if (latestPub) parts.push(`Latest report: ${formatReportDate(latestPub)}`);
+              if (syncedAt) parts.push(`Feed synced: ${formatReportDate(syncedAt)}`);
+              parts.push(`${BROKERAGE_REPORTS.length} reports`);
+              metaEl.textContent = parts.join(" · ");
             }
             populateBrokerDropdown();
           }

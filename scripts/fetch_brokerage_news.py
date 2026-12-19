@@ -23,17 +23,27 @@ STOCKS_PATH = Path("docs/data/stocks.json")
 OUT_PATH = Path("docs/data/brokerage_news.json")
 
 RSS_FEEDS = [
-    ("Moneycontrol", "https://www.moneycontrol.com/rss/brokeragereports.xml"),
-    ("Economic Times", "https://economictimes.indiatimes.com/markets/stocks/recos/rssfeeds/3053611.cms"),
+    ("Moneycontrol", "https://www.moneycontrol.com/rss/brokeragereports.xml", False),
+    ("Economic Times", "https://economictimes.indiatimes.com/markets/stocks/recos/rssfeeds/3053611.cms", False),
+    ("Economic Times", "https://economictimes.indiatimes.com/markets/stocks/news/rssfeeds/2146842.cms", True),
+    ("Livemint", "https://www.livemint.com/rss/markets", True),
+    ("Business Standard", "https://www.business-standard.com/rss/markets-106.rss", True),
     (
         "Google News",
-        "https://news.google.com/rss/search?q=(%22target+price%22+OR+%22brokerage%22+OR+%22buy+rating%22+OR+%22initiates+coverage%22)+India+stocks+when:7d&hl=en-IN&gl=IN&ceid=IN:en",
+        "https://news.google.com/rss/search?q=brokerage+target+price+buy+sell+NSE+India&hl=en-IN&gl=IN&ceid=IN:en",
+        False,
     ),
     (
         "Google News",
-        "https://news.google.com/rss/search?q=(%22Motilal+Oswal%22+OR+%22ICICI+Direct%22+OR+%22HDFC+Securities%22+OR+%22Jefferies%22+OR+%22Nomura%22+OR+%22Nuvama%22+OR+%22Emkay%22+OR+%22Axis+Securities%22+OR+%22JM+Financial%22+OR+%22Kotak%22)+(%22Buy%22+OR+%22Sell%22+OR+%22Target%22)+when:7d&hl=en-IN&gl=IN&ceid=IN:en",
+        "https://news.google.com/rss/search?q=(Motilal+Oswal+OR+ICICI+Direct+OR+Jefferies+OR+Nomura+OR+Nuvama+OR+Morgan+Stanley+OR+Goldman+Sachs)+target+price+India&hl=en-IN&gl=IN&ceid=IN:en",
+        False,
     ),
 ]
+
+BROKERAGE_KEYWORD_RE = re.compile(
+    r"\b(target\s+price|brokerage|buy\s+rating|sell\s+rating|initiates?\s+coverage|upgrades?|downgrades?|overweight|underweight|outperform|motilal\s+oswal|icici\s+direct|hdfc\s+securities|jefferies|nomura|nuvama|emkay|kotak|morgan\s+stanley|goldman\s+sachs|clsa|citi|hsbc|jpmorgan|jm\s+financial|anand\s+rathi|prabhudas|axis\s+securities|elara|sharekhan|upside|recos?)\b",
+    flags=re.IGNORECASE,
+)
 
 BROKERS = [
     ("Motilal Oswal", r"\bmotilal\s+oswal\b"),
@@ -205,7 +215,7 @@ def main() -> None:
     items: list[dict] = []
     seen_titles: set[str] = set()
 
-    for default_source, url in RSS_FEEDS:
+    for default_source, url, require_kw in RSS_FEEDS:
         try:
             resp = session.get(url, headers=HEADERS, timeout=18)
             if resp.status_code != 200 or not resp.content:
@@ -214,7 +224,7 @@ def main() -> None:
             root = ET.fromstring(resp.content)
             channel_items = root.findall(".//item")
             added = 0
-            for node in channel_items[:35]:
+            for node in channel_items[:40]:
                 raw_title = strip_html(node.findtext("title") or "")
                 link = (node.findtext("link") or "").strip()
                 desc = strip_html(node.findtext("description") or "")
@@ -233,12 +243,15 @@ def main() -> None:
                 if not raw_title or not link:
                     continue
 
+                combined_text = f"{raw_title} {desc}"
+                if require_kw and not BROKERAGE_KEYWORD_RE.search(combined_text):
+                    continue
+
                 norm_key = re.sub(r"[^a-z0-9]", "", raw_title.lower())[:70]
                 if norm_key in seen_titles:
                     continue
                 seen_titles.add(norm_key)
 
-                combined_text = f"{raw_title} {desc}"
                 broker = detect_broker(combined_text)
                 rating = detect_rating(combined_text)
                 target_price = extract_target_price(combined_text)
@@ -263,12 +276,16 @@ def main() -> None:
         except Exception as exc:
             print(f"[WARN] Failed to parse feed {default_source}: {exc}")
 
-    # Sort newest first and keep top 60
+    # Sort newest first; prefer fresh items (last 90 days) when enough exist
     items.sort(key=lambda x: x["_ts"], reverse=True)
-    top_items = [{k: v for k, v in it.items() if k != "_ts"} for it in items[:60]]
+    now_ts = datetime.now(timezone.utc).timestamp()
+    fresh_items = [it for it in items if (now_ts - it["_ts"]) <= 90 * 86400]
+    selected = fresh_items if len(fresh_items) >= 12 else items
+    top_items = [{k: v for k, v in it.items() if k != "_ts"} for it in selected[:60]]
 
     payload = {
         "generatedAtUtc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "latestReportAt": top_items[0]["publishedAt"] if top_items else None,
         "count": len(top_items),
         "reports": top_items,
     }

@@ -98,11 +98,14 @@ KEYWORD_SECTOR_RULES = [
 ]
 
 
-def fetch_sector_maps() -> tuple[dict[str, str], dict[str, str]]:
+def fetch_sector_maps() -> tuple[dict[str, str], dict[str, str], set[str], set[str]]:
     """Fetch official BSE Active Scrip Master (basic industry for ~4,500 stocks) and
-    NSE Index Constituent CSVs (750+ stocks) to map ISIN and Symbol -> Granular Sector."""
+    NSE Index Constituent CSVs (750+ stocks) to map ISIN and Symbol -> Granular Sector,
+    and also return the official NIFTY 500 ISIN & Symbol sets."""
     isin_map: dict[str, str] = {}
     sym_map: dict[str, str] = {}
+    nifty500_isins: set[str] = set()
+    nifty500_syms: set[str] = set()
     headers = {
         "User-Agent": (
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
@@ -138,7 +141,7 @@ def fetch_sector_maps() -> tuple[dict[str, str], dict[str, str]]:
     except Exception as exc:
         print(f"[WARN] Could not fetch BSE Scrip Master API: {exc}")
 
-    # 2. Official NSE Index Constituent CSVs (fallback/supplement for NSE-only equities)
+    # 2. Official NSE Index Constituent CSVs (fallback/supplement for NSE-only equities + NIFTY 500 membership)
     nse_count = 0
     for url in NSE_INDEX_CSVS:
         try:
@@ -147,15 +150,21 @@ def fetch_sector_maps() -> tuple[dict[str, str], dict[str, str]]:
                 continue
             cdf = pd.read_csv(io.StringIO(resp.text))
             cdf.columns = [c.strip() for c in cdf.columns]
-            if "Industry" not in cdf.columns:
-                continue
+            is_n500 = "nifty500" in url.lower()
             for _, row in cdf.iterrows():
+                isin_val = str(row.get("ISIN Code", "")).strip().upper()
+                sym_val = str(row.get("Symbol", "")).strip().upper()
+                if is_n500:
+                    if isin_val and isin_val != "NAN":
+                        nifty500_isins.add(isin_val)
+                    if sym_val and sym_val != "NAN":
+                        nifty500_syms.add(sym_val)
+                if "Industry" not in cdf.columns:
+                    continue
                 raw_ind = str(row.get("Industry", "")).strip()
                 if not raw_ind or raw_ind.lower() == "nan":
                     continue
                 norm = SECTOR_NORMALIZE.get(raw_ind.lower(), raw_ind)
-                isin_val = str(row.get("ISIN Code", "")).strip().upper()
-                sym_val = str(row.get("Symbol", "")).strip().upper()
                 if isin_val and isin_val != "NAN" and isin_val not in isin_map:
                     isin_map[isin_val] = norm
                     nse_count += 1
@@ -163,8 +172,8 @@ def fetch_sector_maps() -> tuple[dict[str, str], dict[str, str]]:
                     sym_map[sym_val] = norm
         except Exception as exc:
             print(f"[WARN] Could not fetch NSE sector CSV {url}: {exc}")
-    print(f"[OK] Total official sector mappings: {len(isin_map)} ISINs (BSE + {nse_count} NSE supplement), {len(sym_map)} symbols")
-    return isin_map, sym_map
+    print(f"[OK] Total official sector mappings: {len(isin_map)} ISINs (BSE + {nse_count} NSE), NIFTY 500: {len(nifty500_isins)} ISINs")
+    return isin_map, sym_map, nifty500_isins, nifty500_syms
 
 
 def infer_sector(isin: str, symbol: str, name: str, isin_map: dict[str, str], sym_map: dict[str, str]) -> str:
@@ -379,7 +388,7 @@ def main() -> None:
     latest_date = str(df["trade_date"].max())
     latest_dt = pd.to_datetime(latest_date)
     cutoff_date = (latest_dt - pd.Timedelta(days=10)).strftime("%Y-%m-%d")
-    isin_sector_map, sym_sector_map = fetch_sector_maps()
+    isin_sector_map, sym_sector_map, nifty500_isins, nifty500_syms = fetch_sector_maps()
     records = []
 
     for isin, grp in df.groupby("isin", sort=False):
@@ -431,12 +440,14 @@ def main() -> None:
         pattern, pattern_detail, pattern_score = detect_pattern(stage, breakout, rel_vol, dma50_pct, near_52w)
         ai_headline, ai_summary = build_ai_summary(stage, str(last["symbol"]), support, resistance, rel_vol, rsi)
         sector_name = infer_sector(str(isin), str(last["symbol"]), str(last["name"]), isin_sector_map, sym_sector_map)
+        in_nifty500 = (str(isin).upper() in nifty500_isins) or (str(last["symbol"]).upper() in nifty500_syms)
 
         records.append(
             {
                 "id": str(last["symbol"]),
                 "isin": str(isin),
                 "exchange": str(last["exchange"]),
+                "inNifty500": in_nifty500,
                 "ticker": str(last["symbol"]),
                 "name": str(last["name"]),
                 "sector": sector_name,
